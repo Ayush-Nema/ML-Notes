@@ -4,11 +4,11 @@
     "type": "split",
     "children": [
       {
-        "id": "244802859a2253bd",
+        "id": "7d7bdbae47ab800b",
         "type": "tabs",
         "children": [
           {
-            "id": "26a398b6fbada086",
+            "id": "580cebb3d736bf40",
             "type": "leaf",
             "state": {
               "type": "empty",
@@ -76,7 +76,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300
+    "width": 351.78125
   },
   "right": {
     "id": "9979a6eb589001b5",
@@ -205,8 +205,10 @@
       "table-editor-obsidian:Advanced Tables Toolbar": false
     }
   },
-  "active": "e6fe0a8b24dfa97b",
+  "active": "580cebb3d736bf40",
   "lastOpenFiles": [
+    "Classical ML/Artifacts/Decision_Trees_Classification_and_Regression.ipynb",
+    "Classical ML/Artifacts/Decision_Trees_Classification_and_Regression 1.ipynb",
     "Classical ML/Artifacts/regularization.html",
     "Classical ML/Artifacts/XGBoost-notebook.ipynb",
     "Classical ML/Artifacts/Simple_XGBoost_Demonstration.ipynb",
@@ -214,12 +216,10 @@
     "Classical ML/Artifacts/gradient_boosting_xgboost_lesson.html",
     "Classical ML/Artifacts/Gradient_Boosting_and_XGBoost_Obsidian_Notes.md",
     "Classical ML/Artifacts/Gradient_Boosting_and_XGBoost_for_Beginners.ipynb",
-    "Classical ML/Artifacts/Decision_Trees_Classification_and_Regression 1.ipynb",
     "Classical ML/Artifacts/decision_tree_regression 1.html",
     "Classical ML/Artifacts/boosting_xgboost_intuition.html",
     "Classical ML/Artifacts/boosting_xgboost_intuition_light.html",
     "Classical ML/Artifacts/Decision_trees.html",
-    "Classical ML/Artifacts/decision-trees-1.html",
     "Classical ML/Gradient Boosting and XGBoost.md",
     "Classical ML/Random Forest.md",
     "Classical ML/Gradient_Boosting_and_XGBoost_Obsidian_Notes.md",
