@@ -4,117 +4,17 @@
     "type": "split",
     "children": [
       {
-        "id": "c4c8a25bf20507d4",
+        "id": "244802859a2253bd",
         "type": "tabs",
         "children": [
           {
-            "id": "8da00ffc8e57131d",
+            "id": "26a398b6fbada086",
             "type": "leaf",
             "state": {
-              "type": "jupyter-viewer",
-              "state": {
-                "file": "Classical ML/Artifacts/Decision_Trees_Classification_and_Regression.ipynb"
-              },
+              "type": "empty",
+              "state": {},
               "icon": "lucide-file",
-              "title": "Decision_Trees_Classification_and_Regression"
-            }
-          },
-          {
-            "id": "c9b5b5cfc8558e1e",
-            "type": "leaf",
-            "state": {
-              "type": "local-html-view",
-              "state": {
-                "file": "Classical ML/Artifacts/Decision_trees.html"
-              },
-              "icon": "globe",
-              "title": "Decision_trees"
-            }
-          },
-          {
-            "id": "6880c29666834f16",
-            "type": "leaf",
-            "state": {
-              "type": "jupyter-viewer",
-              "state": {
-                "file": "Classical ML/Artifacts/Decision_Trees_Classification_and_Regression.ipynb"
-              },
-              "icon": "lucide-file",
-              "title": "Decision_Trees_Classification_and_Regression"
-            }
-          },
-          {
-            "id": "ac6bd3d26657cbb0",
-            "type": "leaf",
-            "state": {
-              "type": "local-html-view",
-              "state": {
-                "file": "Classical ML/Artifacts/decision_tree_regression.html"
-              },
-              "icon": "globe",
-              "title": "decision_tree_regression"
-            }
-          },
-          {
-            "id": "4b86e40c3fe3f446",
-            "type": "leaf",
-            "state": {
-              "type": "jupyter-viewer",
-              "state": {
-                "file": "Foundations of ML/Artifacts/model-validation-2.ipynb"
-              },
-              "icon": "lucide-file",
-              "title": "model-validation-2"
-            }
-          },
-          {
-            "id": "cb8377ef2729e3b1",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "Classical ML/Random Forest.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "Random Forest"
-            }
-          },
-          {
-            "id": "451746f76bea7d61",
-            "type": "leaf",
-            "state": {
-              "type": "local-html-view",
-              "state": {
-                "file": "Classical ML/Artifacts/random_forest1.html"
-              },
-              "icon": "globe",
-              "title": "random_forest1"
-            }
-          },
-          {
-            "id": "67aca04ff545843a",
-            "type": "leaf",
-            "state": {
-              "type": "local-html-view",
-              "state": {
-                "file": "Classical ML/Artifacts/random_forest2.html"
-              },
-              "icon": "globe",
-              "title": "random_forest2"
-            }
-          },
-          {
-            "id": "af012e150d1ffd95",
-            "type": "leaf",
-            "state": {
-              "type": "jupyter-viewer",
-              "state": {
-                "file": "Classical ML/Artifacts/Random_Forest.ipynb"
-              },
-              "icon": "lucide-file",
-              "title": "Random_Forest"
+              "title": "New tab"
             }
           }
         ]
@@ -307,18 +207,22 @@
   },
   "active": "99df4c4c16aadb09",
   "lastOpenFiles": [
-    "Classical ML/Artifacts/decision-trees-1.html",
-    "Classical ML/Artifacts/Random_Forest.ipynb",
-    "Classical ML/Artifacts/decision_tree_regression.html",
-    "Classical ML/Random Forest.md",
+    "Classical ML/Artifacts/gradient_boosting_xgboost_lesson.html",
+    "Classical ML/Artifacts/Gradient_Boosting_and_XGBoost.md",
+    "Classical ML/Artifacts/Gradient_Boosting_and_XGBoost_Obsidian_Notes.md",
+    "Classical ML/Artifacts/Gradient_Boosting_and_XGBoost_for_Beginners.ipynb",
+    "Classical ML/Artifacts/Decision_Trees_Classification_and_Regression 1.ipynb",
+    "Classical ML/Artifacts/decision_tree_regression 1.html",
+    "Classical ML/Artifacts/boosting_xgboost_intuition.html",
+    "Classical ML/Artifacts/boosting_xgboost_intuition_light.html",
     "Classical ML/Artifacts/Decision_trees.html",
-    "Classical ML/Artifacts/Decision_Trees_Classification_and_Regression.ipynb",
+    "Classical ML/Artifacts/decision-trees-1.html",
+    "Classical ML/Gradient Boosting and XGBoost.md",
+    "Classical ML/Random Forest.md",
+    "Classical ML/Artifacts/Random_Forest.ipynb",
     "Classical ML/Artifacts/random_forest2.html",
     "Classical ML/Artifacts/random_forest1.html",
-    "Foundations of ML/Artifacts/model-validation-2.ipynb",
-    "Foundations of ML/Artifacts/model-validation-1.ipynb",
-    "Foundations of ML/Artifacts/model-validation1.ipynb",
-    "Foundations of ML/Artifacts/model-validation.html",
+    "Classical ML/Gradient_Boosting_and_XGBoost_Obsidian_Notes.md",
     "Understanding data/Drawing 2026-10-22 19.21.45.excalidraw.md",
     "Classical ML/Decision Tree.md",
     "Statistics - overview/Artifacts/Conditional Probability and Bayes theorem.md",
@@ -339,11 +243,7 @@
     "Overview + QAs.md",
     "Statistics - overview/Hypothesis testing - notes.md",
     "Statistics - overview/Hypothesis testing - summary.md",
-    "Foundation.md",
-    "Understanding data/Drawing 2026-10-26 15.52.08.excalidraw.md",
     "Pasted Image 20261022201921_829.png",
-    "Understanding data/Outlier detection and treatment.md",
-    "Pasted Image 20261022202126_237.png",
-    "Understanding data/Outlier_Detection_and_Treatment.md"
+    "Pasted Image 20261022202126_237.png"
   ]
 }

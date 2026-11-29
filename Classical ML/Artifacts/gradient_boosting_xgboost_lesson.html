@@ -1,0 +1,1814 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gradient Boosting &amp; XGBoost: an interactive beginner's guide</title>
+<style>
+:root{
+  --bg:#f5f7fb; --card:#ffffff; --ink:#18202f; --muted:#586277; --line:#e1e6ef; --soft:#f0f3f9;
+  --accent:#4338ca; --accent-soft:#eceafd; --accent-ink:#ffffff;
+  --c0:#2563eb; --c0s:rgba(37,99,235,.17); --c1:#e8590c; --c1s:rgba(232,89,12,.17);
+  --good:#15803d; --goods:#e6f5ea; --bad:#b91c1c; --bads:#fdeaea; --warn:#92600a; --warns:#fff5d9;
+  --code-bg:#0f172a; --code-ink:#e2e8f0; --shadow:0 1px 2px rgba(16,24,40,.06),0 6px 18px rgba(16,24,40,.05);
+  color-scheme:light;
+}
+[data-theme=dark]{
+  --bg:#0e1320; --card:#161c2c; --ink:#e8ecf6; --muted:#9ba6bd; --line:#2a3349; --soft:#1d2438;
+  --accent:#9a9cff; --accent-soft:#252b4b; --accent-ink:#0e1320;
+  --c0:#6ea4ff; --c0s:rgba(110,164,255,.22); --c1:#ff9650; --c1s:rgba(255,150,80,.22);
+  --good:#4ade80; --goods:#12301f; --bad:#ff8080; --bads:#3a1c20; --warn:#f6c453; --warns:#33290f;
+  --code-bg:#0a0f1c; --shadow:none; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{line-height:1.25;margin:0 0 .5em;letter-spacing:-.01em}
+h1{font-size:clamp(2rem,4.4vw,3.1rem)} h2{font-size:clamp(1.55rem,3vw,2.1rem)} h3{font-size:1.25rem} h4{font-size:1.05rem}
+p{margin:0 0 1em} a{color:var(--accent)}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em}
+:not(pre)>code{background:var(--soft);padding:.1em .38em;border-radius:5px}
+b,strong{font-weight:650}
+#progress{position:fixed;top:0;left:0;height:4px;width:0;background:var(--accent);z-index:60;transition:width .1s}
+.topbar{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:8px 18px}
+.brand{font-weight:700;font-size:.98rem;white-space:nowrap}
+.brand span{color:var(--accent)}
+.topbar .sp{flex:1}
+.iconbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:6px 11px;font:inherit;font-size:.9rem;cursor:pointer}
+.iconbtn:hover{border-color:var(--accent)}
+#navtoggle{display:none}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:28px;max-width:1360px;margin:0 auto;padding:22px 18px 80px}
+nav#toc{position:sticky;top:64px;align-self:start;max-height:calc(100vh - 80px);overflow:auto;font-size:.92rem}
+nav#toc a{display:flex;gap:8px;align-items:baseline;padding:7px 10px;border-radius:9px;color:var(--muted);text-decoration:none;line-height:1.3}
+nav#toc a b{display:inline-block;min-width:1.5em;color:var(--accent);font-weight:700}
+nav#toc a:hover{background:var(--soft);color:var(--ink)}
+nav#toc a.on{background:var(--accent-soft);color:var(--ink);font-weight:600}
+main{min-width:0}
+section.sec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:30px clamp(18px,3.2vw,40px);margin-bottom:26px;box-shadow:var(--shadow)}
+.sec>.kicker{font-size:.8rem;text-transform:uppercase;letter-spacing:.09em;font-weight:700;color:var(--accent);margin-bottom:6px}
+.lead{font-size:1.12rem;color:var(--muted)}
+.hero{background:linear-gradient(135deg,var(--accent-soft),var(--card) 70%);}
+.hero h1{margin-bottom:.35em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.chip{background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:.88rem;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h4{margin-bottom:.35em}
+.card p:last-child,.callout p:last-child{margin-bottom:0}
+.road{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:18px}
+.road a{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;transition:transform .15s,border-color .15s}
+.road a:hover{transform:translateY(-2px);border-color:var(--accent)}
+.road a b{display:block;color:var(--accent);font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
+.road a span{font-size:.92rem;color:var(--muted)}
+.callout{border-radius:14px;padding:14px 18px;margin:18px 0;border:1px solid var(--line);border-left-width:5px}
+.callout .tag{display:block;font-size:.76rem;text-transform:uppercase;letter-spacing:.09em;font-weight:800;margin-bottom:3px}
+.callout.idea{background:var(--accent-soft);border-left-color:var(--accent)} .callout.idea .tag{color:var(--accent)}
+.callout.warn{background:var(--warns);border-left-color:var(--warn)} .callout.warn .tag{color:var(--warn)}
+.callout.good{background:var(--goods);border-left-color:var(--good)} .callout.good .tag{color:var(--good)}
+.callout.bad{background:var(--bads);border-left-color:var(--bad)} .callout.bad .tag{color:var(--bad)}
+details.mentor{margin:16px 0 0;border:1px dashed var(--line);border-radius:12px;padding:10px 16px;background:transparent}
+details.mentor summary{cursor:pointer;font-weight:650;color:var(--muted);font-size:.95rem}
+details.mentor[open] summary{margin-bottom:8px}
+.lab{border:1.5px solid var(--accent);border-radius:16px;padding:18px clamp(14px,2.2vw,24px);margin:22px 0;background:var(--card);position:relative}
+.lab>.labtag{position:absolute;top:-12px;left:16px;background:var(--accent);color:var(--accent-ink);font-size:.76rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;padding:2px 11px;border-radius:999px}
+.lab h3{margin-top:4px}
+.controls{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:flex-end;margin:10px 0 14px}
+.ctl{display:flex;flex-direction:column;gap:3px;min-width:160px;flex:1 1 170px;max-width:290px}
+.ctl label,.ctl .lbl{font-size:.85rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.ctl label output,.ctl .lbl output{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0}
+select,input[type=number]{font:inherit;font-size:.92rem;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn{font:inherit;font-size:.92rem;font-weight:600;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:7px 14px;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.sm{padding:4px 10px;font-size:.84rem}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:inherit;font-size:.9rem;border:0;background:var(--card);color:var(--muted);padding:6px 13px;cursor:pointer}
+.seg button.on{background:var(--accent);color:var(--accent-ink);font-weight:650}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);margin:8px 0 18px}
+.tabs button{font:inherit;font-size:.96rem;border:0;background:transparent;color:var(--muted);padding:9px 14px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--ink);font-weight:700;border-bottom-color:var(--accent)}
+.panel{display:none}.panel.on{display:block}
+.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px;align-items:start}
+.plot{min-width:0}
+.plot h4{font-size:.95rem;color:var(--muted);margin-bottom:4px;font-weight:650}
+svg{display:block;max-width:100%;height:auto}
+svg text{font-family:inherit;fill:var(--muted);font-size:11.5px}
+svg .ink{fill:var(--ink)}
+svg .axis{stroke:var(--line);stroke-width:1;fill:none}
+svg .grid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4;opacity:.8}
+.fc0{fill:var(--c0)}.fc1{fill:var(--c1)}.sc0{stroke:var(--c0)}.sc1{stroke:var(--c1)}
+.rc0{fill:var(--c0s)}.rc1{fill:var(--c1s)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.86rem;color:var(--muted);margin:6px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.legend i.sq{border-radius:3px}.legend i.ln{height:3px;border-radius:2px;vertical-align:3px;width:18px}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
+.stat div{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.stat small{display:block;font-size:.76rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.stat b{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.stat div.hot{border-color:var(--accent);background:var(--accent-soft)}
+.treewrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px;max-height:560px}
+.treewrap svg{max-width:none}
+.tnode rect{stroke:var(--line);stroke-width:1.4}
+.tnode text{font-size:11.5px;fill:var(--ink)}
+.tnode.hl rect{stroke:var(--accent);stroke-width:3}
+.tedge{stroke:var(--muted);stroke-width:1.4;fill:none;opacity:.7}
+.tedge.hl{stroke:var(--accent);stroke-width:3;opacity:1}
+.elab{font-size:11px;fill:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:650}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto}
+.cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px;max-width:330px;font-size:.88rem;text-align:center}
+.cm div{padding:10px 6px;border-radius:9px}
+.cm .h{color:var(--muted);font-size:.8rem;padding:4px}
+.cm .ok{background:var(--goods);color:var(--good);font-weight:700;font-size:1.25rem}
+.cm .no{background:var(--bads);color:var(--bad);font-weight:700;font-size:1.25rem}
+.cm .rl{writing-mode:vertical-rl;transform:rotate(180deg);align-self:center;color:var(--muted);font-size:.8rem;padding:2px}
+.bars{display:grid;gap:5px;font-size:.88rem}
+.bar{display:grid;grid-template-columns:150px 1fr 46px;gap:8px;align-items:center}
+.bar .t{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--accent);border-radius:7px}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.formula{font-family:ui-serif,Georgia,"Times New Roman",serif;font-size:1.12rem;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:12px 0;overflow-x:auto;white-space:nowrap}
+.formula i{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;font-size:.95em}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}
+.frac>span:last-child{padding:0 4px}
+pre.code{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:14px 16px;overflow:auto;font-size:.84rem;line-height:1.55;margin:8px 0;position:relative}
+.copy{position:absolute;top:8px;right:8px}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.82rem;font-weight:650}
+.pill.g{background:var(--goods);color:var(--good)}.pill.r{background:var(--bads);color:var(--bad)}.pill.b{background:var(--accent-soft);color:var(--accent)}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pc ul{margin:0;padding-left:1.15em}.pc li{margin-bottom:.45em}
+.pc .pro{background:var(--goods);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.pc .con{background:var(--bads);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.pc h4{margin-bottom:.5em}
+.pc .pro h4{color:var(--good)}.pc .con h4{color:var(--bad)}
+.q{border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:14px;background:var(--soft)}
+.q p.qt{font-weight:650;margin-bottom:.6em}
+.q label{display:block;padding:6px 10px;border-radius:9px;cursor:pointer;margin-bottom:3px;border:1px solid transparent}
+.q label:hover{background:var(--card)}
+.q label.right{background:var(--goods);border-color:var(--good)}
+.q label.wrong{background:var(--bads);border-color:var(--bad)}
+.q .fb{font-size:.92rem;margin-top:6px;color:var(--muted);display:none}
+.q .fb.on{display:block}
+dl.gloss{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:0;margin:0}
+dl.gloss dt,dl.gloss dd{padding:9px 6px;border-bottom:1px solid var(--line);margin:0}
+dl.gloss dt{font-weight:700}
+.foot{color:var(--muted);font-size:.88rem;padding:6px 4px 30px}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.dots span{width:20px;height:20px;border-radius:50%}
+.dots span.a{background:var(--c0)}.dots span.b{background:var(--c1);border-radius:4px}
+.fold{display:flex;gap:6px;margin:8px 0}
+.fold div{flex:1;text-align:center;padding:10px 4px;border-radius:9px;background:var(--c0s);border:1px solid var(--c0);font-size:.85rem}
+.fold div.val{background:var(--c1s);border-color:var(--c1);font-weight:700}
+.sr{position:absolute;left:-9999px}
+@media (max-width:1050px){
+  .layout{grid-template-columns:1fr}
+  nav#toc{position:fixed;top:52px;left:0;right:0;max-height:70vh;background:var(--card);border-bottom:1px solid var(--line);padding:10px;z-index:49;display:none;box-shadow:var(--shadow)}
+  nav#toc.open{display:block}
+  #navtoggle{display:inline-block}
+  .grid3{grid-template-columns:1fr 1fr}
+}
+@media (max-width:680px){
+  body{font-size:16px}
+  .grid2,.grid3,.pc{grid-template-columns:1fr}
+  .bar{grid-template-columns:110px 1fr 42px}
+  dl.gloss{grid-template-columns:1fr}
+  dl.gloss dt{border-bottom:0;padding-bottom:0}
+}
+@media print{.topbar,nav#toc,#progress,.btn,.controls{display:none!important}.layout{display:block}section.sec{break-inside:avoid;box-shadow:none}}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 12px;font-size:.9rem}
+.flow .fbx{border:1.5px solid var(--accent);background:var(--card);border-radius:10px;padding:6px 10px;font-weight:600}
+.flow .fbx.t{background:var(--accent-soft)}
+.flow .col{display:flex;flex-direction:column;gap:6px}
+.flow .ar{color:var(--muted);font-size:.85rem}
+.pill.c0{background:var(--c0s);color:var(--c0)}.pill.c1{background:var(--c1s);color:var(--c1)}
+svg [data-i],svg [data-k]{cursor:pointer}
+
+</style>
+</head>
+<body><div id="progress"></div>
+<header class="topbar">
+  <button class="iconbtn" id="navtoggle">☰ Contents</button>
+  <div class="brand">Trees → <span>Gradient Boosting</span> → <span>XGBoost</span></div>
+  <div class="sp"></div>
+  <button class="iconbtn" id="themebtn" title="Toggle light / dark mode">◐ Theme</button>
+</header>
+<div class="layout">
+<nav id="toc" aria-label="Contents"></nav>
+<main>
+<!-- ============ 0. INTRO ============ -->
+<section class="sec hero" id="s-intro" data-nav="Start here">
+  <div class="kicker">Beginner-friendly · Interactive · Runs offline</div>
+  <h1>From one decision tree to <span style="color:var(--accent)">Gradient Boosting &amp; XGBoost</span></h1>
+  <p class="lead">A hands-on lesson. You will <b>play</b> with a tiny tree, <b>watch</b> boosting fix its own mistakes one step at a time, and then <b>train real models</b> on a real medical dataset, all inside this page. No installs, no internet, no maths degree required.</p>
+  <div class="chips"><span class="chip">⏱ ~60–75 min</span><span class="chip">🎯 Level: beginner</span><span class="chip">🧪 2 worked examples + 1 real dataset</span><span class="chip">🖱 Every “Try it” box is live</span></div>
+
+  <div class="road">
+    <a href="#s-tree"><b>1 · Trees</b><span>What is a decision tree?</span></a>
+    <a href="#s-grow"><b>2 · Growing</b><span>How a tree picks its questions</span></a>
+    <a href="#s-eval"><b>3 · Evaluating</b><span>Accuracy, overfitting, CV</span></a>
+    <a href="#s-pros"><b>4 · Trade-offs</b><span>Strengths &amp; weaknesses of trees</span></a>
+    <a href="#s-ens"><b>5 · Ensembles</b><span>Many weak trees &gt; one tree</span></a>
+    <a href="#s-gb"><b>6 · Gradient boosting</b><span>Learning from mistakes</span></a>
+    <a href="#s-xgb"><b>7 · XGBoost</b><span>What makes it “extreme”</span></a>
+    <a href="#s-lab"><b>8 · Real-data lab</b><span>Breast-cancer dataset</span></a>
+    <a href="#s-wrap"><b>9 · Wrap-up</b><span>Pros, cons &amp; tips</span></a>
+    <a href="#s-quiz"><b>10 · Quiz</b><span>Check yourself</span></a>
+  </div>
+
+  <div class="callout idea"><span class="tag">The whole story in 4 sentences</span>
+    <p>A <b>decision tree</b> asks a chain of yes/no questions about the data. One tree is easy to understand but unstable and prone to memorising noise. <b>Gradient boosting</b> builds many small trees <i>one after another</i>, each one trained to fix the mistakes of the trees before it. <b>XGBoost</b> is a fast, carefully regularised implementation of that idea, and a go-to model for tabular data.</p></div>
+
+  <h3>By the end you can…</h3>
+  <ul>
+    <li>explain what a tree is and how it chooses where to split (Gini / entropy, information gain);</li>
+    <li>evaluate a model honestly (train/test split, confusion matrix, precision/recall, overfitting, cross-validation);</li>
+    <li>explain why boosting works, what “gradient” means, and what the learning rate does;</li>
+    <li>name what XGBoost adds (regularisation, second-order gradients, gain with γ, shrinkage, subsampling) and tune the main knobs.</li>
+  </ul>
+  <details class="mentor"><summary>🎓 Mentor note: how to run this session</summary>
+    <p>Each section ends with a short discussion prompt. A good rhythm is: read the idea (2 min) → students predict what a slider will do → move it → discuss. The two worked examples are the <b>students/pass-fail</b> scatter (classification, intuition for trees) and the <b>noisy curve</b> (regression, intuition for boosting). The <b>breast-cancer lab</b> then ties everything together on real data.</p>
+    <p>The toy datasets are synthetic and their random seeds were chosen so that the over-fitting effect is easy to see. The real dataset results are honest: they will vary a little with the random train/test split (the lab shows you exactly how much).</p></details>
+</section>
+
+<!-- ============ 1. WHAT IS A TREE ============ -->
+<section class="sec" id="s-tree" data-nav="What is a decision tree?">
+  <div class="kicker">Part 1</div>
+  <h2>What is a decision tree?</h2>
+  <p class="lead">It is the game of “20 questions”, played by a computer that learned the best questions from data.</p>
+  <p>Imagine you decide whether to carry an umbrella. You do not weigh 50 things at once. You ask a few simple questions in order: <i>“Is rain likely? No? Then is the sky very cloudy?”</i> A decision tree is exactly that flowchart. The clever part: instead of a human writing the questions, the algorithm <b>learns</b> which questions to ask, and in which order, from examples.</p>
+
+  <div class="lab"><span class="labtag">Try it</span>
+    <h3>Walk through a tree</h3>
+    <p style="margin-bottom:6px">You are about to leave home. Answer each question and watch the path light up. (This tree was written by hand, a computer will learn one in the next part.)</p>
+    <div class="btnrow" id="umb-ctl"></div>
+    <div id="umb-status" class="callout idea" style="margin:12px 0"></div>
+    <div class="treewrap" id="umb-tree"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h4>Anatomy of a tree</h4>
+      <ul style="margin:0;padding-left:1.1em">
+        <li><b>Root node</b>: the first question, at the top. It sees <i>all</i> the data.</li>
+        <li><b>Internal (decision) node</b>: a question about <i>one feature</i>, e.g. “hours studied ≤ 5?”.</li>
+        <li><b>Branch</b>: an answer (yes/no) that leads to the next node.</li>
+        <li><b>Leaf node</b>: the end. It holds the prediction.</li>
+        <li><b>Depth</b>: how many questions are asked on the longest path.</li></ul></div>
+    <div class="card"><h4>What does a leaf predict?</h4>
+      <ul style="margin:0;padding-left:1.1em">
+        <li><b>Classification</b>: the most common class among training examples in that leaf (and the class fractions can serve as probabilities).</li>
+        <li><b>Regression</b>: the <b>average</b> target value of the training examples in that leaf.</li>
+        <li>Every leaf is also a plain-English rule: <code>IF hours_studied &gt; 5 THEN pass</code>.</li></ul></div>
+  </div>
+  <div class="callout idea"><span class="tag">Big idea</span><p>A tree cuts the space of possible inputs into <b>boxes</b> (rectangles when there are two features) and predicts one constant answer per box. Everything else in this lesson builds on that.</p></div>
+  <details class="mentor"><summary>🎓 Discussion prompt</summary><p>Ask students to write a 3-question tree for “Will this customer cancel their subscription?” Which question goes first, and why? That “why” is exactly what the next section formalises.</p></details>
+</section>
+
+<!-- ============ 2. GROWING ============ -->
+<section class="sec" id="s-grow" data-nav="How a tree is grown">
+  <div class="kicker">Part 2 · Toy example #1</div>
+  <h2>How does a tree choose its questions?</h2>
+  <p class="lead">It tries every possible question and keeps the one that makes the groups the <b>purest</b>.</p>
+
+  <h3>Our toy dataset: will the student pass?</h3>
+  <p>We have 48 students (training data). For each we know <b>hours studied</b> and <b>hours slept</b>, and whether they <span class="pill c1">passed (■)</span> or <span class="pill c0">failed (●)</span>. A few labels are “noisy” on purpose, as in real life (a good student has a bad day). We also hide 24 students as a <b>test set</b> that the tree never sees while learning, we will use it in Part 3.</p>
+
+  <h3>Step 1 · Measuring “purity”</h3>
+  <p>A group is <b>pure</b> if everyone in it has the same label. To turn that into a number we use an <b>impurity measure</b>. The two classics:</p>
+  <div class="formula"><i>Gini</i> = 1 − Σ <i>p</i><sub>k</sub><sup>2</sup> &nbsp;&nbsp;&nbsp;&nbsp; <i>Entropy</i> = − Σ <i>p</i><sub>k</sub> · log<sub>2</sub>(<i>p</i><sub>k</sub>) &nbsp;&nbsp;&nbsp;&nbsp; (<i>p</i><sub>k</sub> = fraction of the group in class <i>k</i>)</div>
+  <p>Both are <b>0 for a pure group</b> and largest for a 50/50 mix. Slide to see it:</p>
+  <div class="lab"><span class="labtag">Try it</span>
+    <h3>Impurity meter</h3>
+    <div class="controls"><div class="ctl"><label for="imp-n">Students who passed (out of 10) <output id="imp-o"></output></label><input type="range" id="imp-n" min="0" max="10" value="5"></div></div>
+    <div class="plots"><div class="plot"><div id="imp-dots" class="dots"></div><div class="stat" id="imp-stat"></div></div>
+    <div class="plot"><h4>Impurity vs. share of passers</h4><div id="imp-chart"></div></div></div>
+  </div>
+
+  <h3>Step 2 · Try a split and score it</h3>
+  <p>A split is a question like “<i>hours studied ≤ 4.6?</i>”. It sends some students left and the rest right. We score it by the <b>weighted average impurity of the two children</b>. The drop from the parent’s impurity is the <b>information gain</b> (here, <i>Gini</i> decrease):</p>
+  <div class="formula"><i>Gain</i> = <i>I</i>(parent) − [ <span class="frac"><span><i>n</i><sub>L</sub></span><span><i>n</i></span></span> · <i>I</i>(left) + <span class="frac"><span><i>n</i><sub>R</sub></span><span><i>n</i></span></span> · <i>I</i>(right) ]</div>
+  <div class="lab"><span class="labtag">Try it</span>
+    <h3>Be the algorithm: find the best split</h3>
+    <p style="margin-bottom:4px">Pick a feature and drag the threshold. Can you beat the computer? (Hit <b>“Show best split”</b> to check.)</p>
+    <div class="controls">
+      <div class="ctl"><span class="lbl">Feature</span><div class="seg" id="se-feat"></div></div>
+      <div class="ctl" style="flex:2;max-width:420px"><label for="se-thr">Threshold <output id="se-o"></output></label><input type="range" id="se-thr" min="0" max="10" step="0.05" value="5"></div>
+      <div class="btnrow"><button class="btn" id="se-best">Show best split</button></div>
+    </div>
+    <div class="plots">
+      <div class="plot"><h4>Training students</h4><div id="se-scatter"></div><div class="legend"><span><i class="sq" style="background:var(--c1)"></i>Passed</span><span><i style="background:var(--c0)"></i>Failed</span></div></div>
+      <div class="plot"><h4>Information gain for every possible threshold</h4><div id="se-gain"></div></div>
+    </div>
+    <div id="se-out"></div>
+  </div>
+  <div class="callout idea"><span class="tag">The algorithm in one line</span><p><b>Greedy search</b>: for every feature and every possible threshold (midpoints between sorted values), compute the gain, and choose the split with the highest gain. Then repeat <i>inside each child</i> (this is called <b>recursive partitioning</b>) until a stopping rule says stop.</p></div>
+
+  <h3>Step 3 · Repeat until a stopping rule</h3>
+  <p>The tree keeps splitting until: the node is pure, the <b>maximum depth</b> is reached, a node has too few samples (<b>min samples per leaf</b>), or no split improves purity. These limits are <b>hyper-parameters</b> that stop the tree from growing wildly (called <b>pre-pruning</b>).</p>
+  <div class="lab"><span class="labtag">Try it</span>
+    <h3>Grow the tree level by level</h3>
+    <div class="controls">
+      <div class="ctl"><label for="gt-depth">Max depth <output id="gt-do"></output></label><input type="range" id="gt-depth" min="0" max="8" value="2"></div>
+      <div class="ctl"><label for="gt-leaf">Min samples per leaf <output id="gt-lo"></output></label><input type="range" id="gt-leaf" min="1" max="10" value="1"></div>
+    </div>
+    <div class="plots">
+      <div class="plot"><h4>Prediction map (shaded = what the tree predicts)</h4><div id="gt-regions"></div>
+        <div class="legend"><span><i class="sq" style="background:var(--c1)"></i>Passed (train)</span><span><i style="background:var(--c0)"></i>Failed (train)</span><span>Hollow = test student</span></div></div>
+      <div class="plot"><h4>The learned tree</h4><div class="treewrap" id="gt-tree" style="max-height:420px"></div></div>
+    </div>
+    <div class="stat" id="gt-stat"></div>
+  </div>
+  <p><b>Notice:</b> at depth 0 the “tree” is a single leaf that always predicts the majority class. Each extra level carves the map into smaller boxes. Past a certain depth the boxes become tiny islands around single noisy points, and that is a hint of what comes next.</p>
+  <details class="mentor"><summary>🎓 Discussion prompt</summary><p>Before moving the depth slider, ask: “Will accuracy on <i>new</i> students keep improving as the tree gets deeper?” Collect votes, then reveal in Part 3.</p></details>
+</section>
+
+<!-- ============ 3. EVALUATING ============ -->
+<section class="sec" id="s-eval" data-nav="Evaluating a tree">
+  <div class="kicker">Part 3</div>
+  <h2>How do we know if the tree is any good?</h2>
+  <p class="lead">Test it on data it has never seen. Accuracy on the data it learned from is almost meaningless.</p>
+
+  <h3>Train / test split, and why it matters</h3>
+  <p>A student who memorises last year’s exam answers scores 100% on <i>that</i> exam but may fail a new one. Models do the same. So we always hold out a <b>test set</b>. Performance on the <b>training set</b> tells us how well the model memorised; performance on the <b>test set</b> estimates how it will do on the real world.</p>
+  <div class="callout warn"><span class="tag">Overfitting vs. underfitting</span><p><b>Underfitting</b>: the model is too simple (shallow tree), bad on both train and test. <b>Overfitting</b>: the model is too flexible (deep tree), near-perfect on train but worse on test, because it memorised noise.</p></div>
+
+  <div class="lab"><span class="labtag">Try it</span>
+    <h3>Find the sweet spot</h3>
+    <div class="controls"><div class="ctl"><label for="ev-depth">Max depth <output id="ev-o"></output></label><input type="range" id="ev-depth" min="1" max="10" value="2"></div></div>
+    <div class="plots">
+      <div class="plot"><h4>Accuracy vs. tree depth</h4><div id="ev-curve"></div>
+        <div class="legend"><span><i class="ln" style="background:var(--c0)"></i>Train accuracy</span><span><i class="ln" style="background:var(--c1)"></i>Test accuracy</span></div></div>
+      <div class="plot"><h4>Test-set confusion matrix (positive = “Passed”)</h4><div id="ev-cm"></div></div>
+    </div>
+    <div class="stat" id="ev-stat"></div>
+  </div>
+
+  <h3>Beyond accuracy: the confusion matrix</h3>
+  <p>“Accuracy” hides <i>which</i> mistakes are made. The confusion matrix counts four outcomes. Call one class “positive” (the thing you want to find):</p>
+  <div class="tablewrap"><table>
+    <tr><th>Metric</th><th>Formula</th><th>Plain-English question it answers</th></tr>
+    <tr><td><b>Accuracy</b></td><td><code>(TP+TN) / all</code></td><td>Out of everyone, how many did we get right?</td></tr>
+    <tr><td><b>Precision</b></td><td><code>TP / (TP+FP)</code></td><td>When we say “positive”, how often are we right?</td></tr>
+    <tr><td><b>Recall</b> (sensitivity)</td><td><code>TP / (TP+FN)</code></td><td>Of all real positives, how many did we catch?</td></tr>
+    <tr><td><b>F1</b></td><td><code>2·P·R / (P+R)</code></td><td>One number balancing precision and recall.</td></tr>
+  </table></div>
+  <p style="margin-top:10px">Which matters more depends on the cost of mistakes. For a cancer screening test, <b>missing a real case (false negative)</b> is usually far worse than a false alarm, so we would watch <b>recall</b>. We will see this in the real-data lab.</p>
+
+  <h3>Other things you will meet</h3>
+  <div class="grid2">
+    <div class="card"><h4>Regression metrics</h4><p>When predicting a number: <b>MAE</b> (average absolute error), <b>RMSE</b> (square root of the average squared error, punishes big misses), <b>R²</b> (share of variance explained). We use RMSE in the boosting example.</p></div>
+    <div class="card"><h4>ROC curve &amp; AUC</h4><p>Classifiers output a <i>score</i>, and we pick a cut-off. The ROC curve plots the catch rate against the false-alarm rate across <b>all</b> cut-offs. <b>AUC</b> = area under it (1.0 perfect, 0.5 coin-flip).</p></div>
+  </div>
+
+  <h3>Cross-validation: a less lucky estimate</h3>
+  <p>One test set can be lucky or unlucky, especially when data is small. <b>k-fold cross-validation</b> splits the data into k parts, trains on k−1, validates on the remaining one, and rotates so every part gets a turn. Average the k scores. Press the button to rotate:</p>
+  <div class="lab"><span class="labtag">Try it</span>
+    <div id="fold-box" class="fold"></div>
+    <div class="btnrow"><button class="btn sm" id="fold-btn">Next round ▶</button><span id="fold-txt" style="color:var(--muted);font-size:.92rem"></span></div>
+  </div>
+  <div class="callout warn"><span class="tag">Golden rule</span><p>Never tune your model by looking at the test set. Tune with a <b>validation</b> set (or CV), then touch the test set once at the very end. Otherwise your test score is optimistic (this is a form of <b>data leakage</b>).</p></div>
+  <details class="mentor"><summary>🎓 Discussion prompt</summary><p>“Your classmate reports 99% accuracy but only measured on the training data. What would you ask them?” Also: “A rare disease affects 1% of people. A model that always says ‘healthy’ has 99% accuracy. Why is that useless?” (Introduces class imbalance and why recall matters.)</p></details>
+</section>
+
+<!-- ============ 4. PROS / CONS ============ -->
+<section class="sec" id="s-pros" data-nav="Merits &amp; demerits of trees">
+  <div class="kicker">Part 4</div>
+  <h2>Decision trees: the good and the not-so-good</h2>
+  <div class="pc">
+    <div class="pro"><h4>✅ Merits</h4><ul>
+      <li><b>Easy to explain.</b> You can draw it and read it as rules, great for stakeholders.</li>
+      <li><b>Little preparation.</b> No feature scaling or normalising needed (only <i>order</i> matters).</li>
+      <li><b>Handles mixed data</b> (numeric and categorical) and ignores irrelevant features reasonably well.</li>
+      <li><b>Captures non-linear effects and interactions</b> automatically (“study a lot <i>or</i> study a bit <i>and</i> sleep well”).</li>
+      <li><b>Fast to train and to predict</b>; feature importance comes for free.</li></ul></div>
+    <div class="con"><h4>⚠️ Demerits</h4><ul>
+      <li><b>Overfits easily</b>: a deep tree memorises noise.</li>
+      <li><b>Unstable (high variance)</b>: small changes in the data can give a very different tree (try the lab below).</li>
+      <li><b>Axis-aligned, blocky boundaries</b>: a diagonal boundary needs many staircase steps.</li>
+      <li><b>Cannot extrapolate</b>: predictions are constant outside the range seen in training.</li>
+      <li><b>Greedy</b>: picks the best split <i>now</i>, not necessarily the best tree overall. Often less accurate than ensembles.</li></ul></div>
+  </div>
+
+  <div class="lab" style="margin-top:28px"><span class="labtag">Try it</span>
+    <h3>Shake the data: how unstable is a tree?</h3>
+    <p style="margin-bottom:6px">Each box below trains a <b>depth-3 tree</b> on a different <b>bootstrap resample</b> of the <i>same</i> 48 students (random draws with replacement, so some students appear twice, some not at all). Same problem, slightly different data. Do the trees agree?</p>
+    <div class="controls">
+      <div class="ctl"><span class="lbl">Dataset</span><div class="seg" id="sh-data"></div></div>
+      <div class="btnrow"><button class="btn" id="sh-btn">🎲 Resample</button></div>
+    </div>
+    <div class="plots" id="sh-plots"></div>
+    <div id="sh-note" class="callout warn" style="margin-bottom:0"></div>
+  </div>
+  <p>That wobbliness is called <b>high variance</b>. The cure is not a smarter single tree but <b>many trees combined</b>: next section.</p>
+  <details class="mentor"><summary>🎓 Discussion prompt</summary><p>On the “diagonal” dataset, ask what kind of model would draw a single straight line (logistic regression) and why a tree needs lots of steps. When would you prefer each?</p></details>
+</section>
+
+<!-- ============ 5. ENSEMBLES ============ -->
+<section class="sec" id="s-ens" data-nav="Ensembles: bagging vs boosting">
+  <div class="kicker">Part 5</div>
+  <h2>If one tree is shaky, use many</h2>
+  <p class="lead">An <b>ensemble</b> combines many simple models (“weak learners”) into one strong model. Ask one friend to guess the weight of an ox and you may be way off; average 800 guesses and you are remarkably close.</p>
+  <div class="grid2">
+    <div class="card"><h4>Bagging (e.g. Random Forest)</h4>
+      <div class="flow"><div class="fbx">Data</div><div class="ar">→</div><div class="col"><div class="fbx t">Tree 1</div><div class="fbx t">Tree 2</div><div class="fbx t">Tree 3</div></div><div class="ar">→</div><div class="fbx">Average / vote</div></div>
+      <p>Train many <b>deep</b> trees <b>in parallel</b>, each on a random resample, and average. Averaging cancels out their individual wobble, so it mainly <b>reduces variance</b>.</p></div>
+    <div class="card"><h4>Boosting (e.g. Gradient Boosting, XGBoost)</h4>
+      <div class="flow"><div class="fbx">Data</div><div class="ar">→</div><div class="fbx t">Tree 1</div><div class="ar" title="mistakes">⟶ errors ⟶</div><div class="fbx t">Tree 2</div><div class="ar">⟶ errors ⟶</div><div class="fbx t">Tree 3</div><div class="ar">→</div><div class="fbx">Sum</div></div>
+      <p>Train many <b>shallow</b> trees <b>one after another</b>. Each new tree focuses on what the ensemble so far still gets wrong. This mainly <b>reduces bias</b> (and with care, variance too).</p></div>
+  </div>
+  <div class="tablewrap"><table>
+    <tr><th></th><th>Bagging / Random Forest</th><th>Boosting / XGBoost</th></tr>
+    <tr><td>Trees are built…</td><td>independently (parallel)</td><td>sequentially (each depends on the last)</td></tr>
+    <tr><td>Typical tree size</td><td>deep, fully grown</td><td>shallow (depth 3–8; “stumps” = depth 1)</td></tr>
+    <tr><td>Combine by…</td><td>average / majority vote</td><td>weighted <b>sum</b> of corrections</td></tr>
+    <tr><td>Main risk</td><td>can be big and slow to predict</td><td>overfits if too many rounds or too high learning rate; more tuning</td></tr>
+  </table></div>
+  <details class="mentor"><summary>🎓 Discussion prompt</summary><p>Analogy: bagging is a committee that votes independently; boosting is a relay team where each runner is coached on the previous runner’s weaknesses.</p></details>
+</section>
+
+<!-- ============ 6. GRADIENT BOOSTING ============ -->
+<section class="sec" id="s-gb" data-nav="Gradient boosting">
+  <div class="kicker">Part 6 · Toy example #2</div>
+  <h2>Gradient boosting: learning from mistakes</h2>
+  <p class="lead">Start with a dumb guess. Look at the errors. Train a small tree to predict those errors. Add it (a little at a time). Repeat.</p>
+
+  <div class="grid3">
+    <div class="card"><h4>① Start simple</h4><p>Predict the <b>average</b> of the target for everybody. This is model <i>F</i><sub>0</sub>.</p></div>
+    <div class="card"><h4>② Measure the mistakes</h4><p>For each training point compute the <b>residual</b> = actual − predicted.</p></div>
+    <div class="card"><h4>③ Fit a tree to the residuals, then add it</h4><p><i>F</i><sub>new</sub> = <i>F</i><sub>old</sub> + <b>η</b> × tree. η (eta, the <b>learning rate</b>) is a small number like 0.1 that takes only a cautious step.</p></div>
+  </div>
+  <div class="formula"><i>F</i><sub>m</sub>(<i>x</i>) = <i>F</i><sub>m−1</sub>(<i>x</i>) + <i>η</i> · <i>h</i><sub>m</sub>(<i>x</i>) &nbsp;&nbsp;&nbsp; where <i>h</i><sub>m</sub> is a small tree trained on the residuals <i>y</i> − <i>F</i><sub>m−1</sub>(<i>x</i>)</div>
+
+  <div class="callout idea"><span class="tag">Why is it called “gradient” boosting?</span>
+    <p>For squared error, <i>L</i> = ½ (<i>y</i> − <i>F</i>)². Its slope (gradient) with respect to the prediction is (<i>F</i> − <i>y</i>), so the <b>negative gradient is exactly the residual</b>. Fitting a tree to residuals is therefore a <b>gradient-descent step</b>, but the “parameters” being updated are the model’s predictions, not a weight vector. The same recipe works for <i>any</i> differentiable loss: for classification with log-loss the negative gradient is <i>y</i> − <i>p</i> (true label minus predicted probability). That is the “gradient” in gradient boosting.</p></div>
+
+  <div class="lab"><span class="labtag">Try it</span>
+    <h3>Boost a noisy curve, one tree at a time</h3>
+    <p style="margin-bottom:6px">Data: 30 noisy training points (●) around a wavy curve, plus 60 hidden test points that measure true quality. We use a regression version of boosting with <b>shallow trees</b> as weak learners.</p>
+    <div class="controls">
+      <div class="ctl"><label for="gb-k">Number of trees <output id="gb-ko"></output></label><input type="range" id="gb-k" min="0" max="80" value="3"></div>
+      <div class="ctl"><label for="gb-eta">Learning rate η <output id="gb-eo"></output></label><input type="range" id="gb-eta" min="0.02" max="1" step="0.01" value="0.3"></div>
+      <div class="ctl"><label for="gb-d">Tree depth <output id="gb-do"></output></label><input type="range" id="gb-d" min="1" max="4" value="2"></div>
+    </div>
+    <div class="btnrow" style="margin-bottom:10px">
+      <button class="btn sm" id="gb-play">▶ Play</button>
+      <span style="color:var(--muted);font-size:.9rem">Presets:</span>
+      <button class="btn ghost sm" data-pre="under">Underfit</button>
+      <button class="btn ghost sm" data-pre="good">Good fit</button>
+      <button class="btn ghost sm" data-pre="over">Overfit</button>
+    </div>
+    <div class="plots">
+      <div class="plot"><h4>Model prediction (the dashed line is what the <i>next</i> tree would add)</h4><div id="gb-main"></div>
+        <div class="legend"><span><i style="background:var(--c0)"></i>Train point</span><span><i class="sq" style="background:var(--c1)"></i>Test point</span><span><i class="ln" style="background:var(--ink)"></i>Current model</span><span><i class="ln" style="background:var(--accent)"></i>Next step</span><span><i class="ln" style="background:var(--muted);opacity:.6"></i>Residuals</span><span><i class="ln" style="background:var(--muted);opacity:.35"></i>True pattern (hidden from the model)</span></div>
+        <p style="font-size:.88rem;color:var(--muted)">Click any training point to trace it below. Notice the model is a flat line outside the data range: trees cannot extrapolate.</p></div>
+      <div class="plot"><h4>Error (RMSE) vs. number of trees</h4><div id="gb-rmse"></div>
+        <div class="legend"><span><i class="ln" style="background:var(--c0)"></i>Train</span><span><i class="ln" style="background:var(--c1)"></i>Test</span></div></div>
+    </div>
+    <div class="stat" id="gb-stat"></div>
+    <h4 style="margin-top:14px">Follow one point through the first rounds</h4>
+    <div class="tablewrap" id="gb-trace"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h4>The learning rate trade-off</h4><p><b>Small η</b> (0.01–0.1): cautious steps, needs more trees, usually generalises better. <b>Large η</b> (≈1): fits fast, can overshoot and overfit. A common recipe: small η + many trees + <b>early stopping</b> (stop adding trees when test/validation error stops improving).</p></div>
+    <div class="card"><h4>Why shallow trees?</h4><p>Each tree only needs to be <i>slightly better than guessing</i> at the remaining error. Depth 3–6 captures interactions between a few features without memorising noise. Many small corrections add up to a flexible, accurate model.</p></div>
+  </div>
+  <details class="mentor"><summary>🎓 Discussion prompt</summary><p>Ask students to set the preset “Overfit”, then find the number of trees where the <b>test</b> error is lowest. That is early stopping in action. What happens to training error as trees are added? (It only goes down, which is why it can’t be trusted.)</p></details>
+</section>
+
+<!-- ============ 7. XGBOOST ============ -->
+<section class="sec" id="s-xgb" data-nav="XGBoost">
+  <div class="kicker">Part 7</div>
+  <h2>XGBoost: gradient boosting, engineered</h2>
+  <p class="lead"><b>XGBoost</b> (“eXtreme Gradient Boosting”, Chen &amp; Guestrin, 2016) is an open-source library implementing gradient-boosted trees with extra mathematics for accuracy and extra engineering for speed.</p>
+
+  <h3>What it adds on top of plain gradient boosting</h3>
+  <div class="grid3">
+    <div class="card"><h4>1 · Regularised objective</h4><p>It minimises <i>loss + penalty on tree complexity</i>: a cost <b>γ</b> per leaf and an L2 penalty <b>λ</b> on leaf values. Simpler trees → less overfitting.</p></div>
+    <div class="card"><h4>2 · Second-order (Newton) steps</h4><p>It uses both the <b>gradient g</b> (slope) and the <b>Hessian h</b> (curvature) of the loss to pick splits and leaf values, giving smarter steps than residuals alone.</p></div>
+    <div class="card"><h4>3 · Gain-based split &amp; pruning</h4><p>A split is only kept if its <b>gain</b> exceeds γ. Weak splits are pruned away.</p></div>
+    <div class="card"><h4>4 · Shrinkage &amp; subsampling</h4><p>Learning rate <b>η</b>, plus random row (<code>subsample</code>) and column (<code>colsample_bytree</code>) sampling, borrowed from random forests.</p></div>
+    <div class="card"><h4>5 · Handles missing values</h4><p>“Sparsity-aware” splits learn a <b>default direction</b> for missing values at each node, so you rarely need to impute.</p></div>
+    <div class="card"><h4>6 · Built for speed</h4><p>Parallelised split search, cache-aware data layout, histogram-based method (<code>tree_method="hist"</code>), out-of-core and GPU support.</p></div>
+  </div>
+
+  <h3>The maths in four lines (no panic)</h3>
+  <div class="formula"><b>Objective</b> &nbsp; Σ<sub>i</sub> loss(<i>y</i><sub>i</sub>, ŷ<sub>i</sub>) + Σ<sub>trees</sub> [ <i>γ</i>·<i>T</i> + ½ <i>λ</i> Σ<sub>j</sub> <i>w</i><sub>j</sub><sup>2</sup> ] &nbsp;&nbsp;(<i>T</i> = number of leaves, <i>w</i><sub>j</sub> = leaf values)</div>
+  <div class="formula"><b>Leaf value</b> &nbsp; <i>w</i><sup>*</sup> = − <span class="frac"><span><i>G</i></span><span><i>H</i> + <i>λ</i></span></span> &nbsp;&nbsp; where <i>G</i> = Σ<i>g</i><sub>i</sub>, &nbsp;<i>H</i> = Σ<i>h</i><sub>i</sub> over the samples in the leaf</div>
+  <div class="formula"><b>Split gain</b> &nbsp; ½ [ <span class="frac"><span><i>G</i><sub>L</sub><sup>2</sup></span><span><i>H</i><sub>L</sub>+<i>λ</i></span></span> + <span class="frac"><span><i>G</i><sub>R</sub><sup>2</sup></span><span><i>H</i><sub>R</sub>+<i>λ</i></span></span> − <span class="frac"><span>(<i>G</i><sub>L</sub>+<i>G</i><sub>R</sub>)<sup>2</sup></span><span><i>H</i><sub>L</sub>+<i>H</i><sub>R</sub>+<i>λ</i></span></span> ] − <i>γ</i></div>
+  <p><b>Reading it:</b> for squared error, <i>g</i> = prediction − actual and <i>h</i> = 1, so <i>G</i> is minus the sum of residuals and <i>H</i> is just the number of samples. The leaf value becomes <b>sum of residuals ÷ (count + λ)</b>: an <i>average residual that is shrunk toward 0</i>, more strongly when the leaf has few samples. A split is worth it only if the children are “more organised” than the parent <b>by more than γ</b>.</p>
+
+  <div class="lab"><span class="labtag">Try it</span>
+    <h3>Split gain, λ and γ: first tree of the toy curve</h3>
+    <p style="margin-bottom:6px">We take the 30 training points from Part 6, start from the average prediction, and score <b>every candidate threshold</b> for the first split with the XGBoost gain formula. Bars above zero are kept; bars below zero (after subtracting γ) would be <b>pruned</b>. Click a bar to inspect that split.</p>
+    <div class="controls">
+      <div class="ctl"><label for="xg-l">λ (L2 regularisation) <output id="xg-lo"></output></label><input type="range" id="xg-l" min="0" max="20" step="0.5" value="1"></div>
+      <div class="ctl"><label for="xg-g">γ (min gain to split) <output id="xg-go"></output></label><input type="range" id="xg-g" min="0" max="8" step="0.1" value="0"></div>
+    </div>
+    <div class="plots">
+      <div class="plot"><h4>Residuals after the base prediction &amp; chosen split</h4><div id="xg-scatter"></div></div>
+      <div class="plot"><h4>Gain − γ for each candidate threshold</h4><div id="xg-gain"></div></div>
+    </div>
+    <div id="xg-table" class="tablewrap"></div>
+  </div>
+  <p><b>What to try:</b> raise <b>λ</b> and watch the leaf values shrink toward zero (and the gains fall). Raise <b>γ</b> until every bar is negative: XGBoost would refuse to split at all, producing a single-leaf tree. That is regularisation in action.</p>
+
+  <h3>The knobs you will actually tune</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Parameter (Python name)</th><th>What it does</th><th>Turn it up →</th><th>Common starting point</th></tr>
+    <tr><td><code>n_estimators</code></td><td>Number of boosting rounds (trees)</td><td>more capacity, risk of overfitting</td><td>100–1000, with early stopping</td></tr>
+    <tr><td><code>learning_rate</code> (η)</td><td>Step size of each tree</td><td>faster fit, more overfit risk</td><td>0.03–0.3</td></tr>
+    <tr><td><code>max_depth</code></td><td>Complexity of each tree</td><td>captures more interactions, overfits more</td><td>3–8</td></tr>
+    <tr><td><code>min_child_weight</code></td><td>Minimum sum of Hessian in a leaf</td><td>more conservative (bigger leaves)</td><td>1–10</td></tr>
+    <tr><td><code>gamma</code> (γ)</td><td>Minimum gain needed to split</td><td>more pruning, simpler trees</td><td>0–5</td></tr>
+    <tr><td><code>reg_lambda</code> (λ), <code>reg_alpha</code></td><td>L2 / L1 penalty on leaf values</td><td>smoother, more conservative</td><td>λ = 1 (default), α = 0</td></tr>
+    <tr><td><code>subsample</code>, <code>colsample_bytree</code></td><td>Fraction of rows / columns per tree</td><td>less randomness; lower values add regularisation</td><td>0.6–1.0</td></tr>
+    <tr><td><code>early_stopping_rounds</code></td><td>Stop when validation score stops improving</td><td>waits longer</td><td>20–50</td></tr>
+  </table></div>
+  <details class="mentor"><summary>🎓 Discussion prompt</summary><p>“Which two knobs both fight overfitting by making each tree weaker, and which two fight it by adding randomness?” (Weaker trees: small <code>max_depth</code>/<code>learning_rate</code>, larger λ/γ/<code>min_child_weight</code>. Randomness: <code>subsample</code>, <code>colsample_*</code>.)</p></details>
+</section>
+
+<!-- ============ 8. REAL LAB ============ -->
+<section class="sec" id="s-lab" data-nav="Real-data lab">
+  <div class="kicker">Part 8 · Real dataset</div>
+  <h2>Lab: detecting malignant tumours</h2>
+  <p class="lead">The <b>Breast Cancer Wisconsin (Diagnostic)</b> dataset: 569 real patients, each described by measurements of cell nuclei taken from a digitised image of a fine-needle aspirate. The task: predict whether a tumour is <b>malignant</b> (212 cases) or <b>benign</b> (357 cases).</p>
+  <div class="callout warn"><span class="tag">Please note</span><p>This is a <b>teaching exercise</b>, not a medical tool. Below, a decision tree and an XGBoost-style booster run live in your browser. They are compact re-implementations written for this lesson (exact greedy split search; not the optimised library), so numbers will be close to, but not identical with, the Python <code>xgboost</code> package. A ready-to-run Python snippet matching your settings is at the bottom.</p></div>
+
+  <div class="controls" style="margin-top:6px">
+    <div class="ctl" style="max-width:240px"><span class="lbl">Random train/test split</span><div class="btnrow"><button class="btn sm" id="lab-split">🔀 New split</button><span id="lab-seed" style="font-size:.88rem;color:var(--muted)"></span></div></div>
+    <div id="lab-info" style="font-size:.92rem;color:var(--muted);align-self:center"></div>
+  </div>
+
+  <div class="tabs" id="lab-tabs">
+    <button data-t="data" class="on">① Explore data</button>
+    <button data-t="tree">② Decision tree</button>
+    <button data-t="boost">③ Boosting (XGBoost-style)</button>
+    <button data-t="cmp">④ Compare &amp; code</button>
+  </div>
+
+  <!-- TAB: DATA -->
+  <div class="panel on" id="p-data">
+    <p>Ten numeric features (no scaling needed for trees!). Positive class = <span class="pill c1">malignant</span>. Pick a feature to see how the two classes are distributed. <b>The better the colours separate, the more useful the feature.</b> The dashed line is the best single split a tree would find on the training set.</p>
+    <div class="controls"><div class="ctl" style="max-width:300px"><label for="d-feat">Feature</label><select id="d-feat"></select></div><div id="d-desc" style="flex:2;color:var(--muted);font-size:.92rem"></div></div>
+    <div class="plots"><div class="plot"><h4>Distribution by class</h4><div id="d-hist"></div>
+      <div class="legend"><span><i style="background:var(--c0)"></i>Benign</span><span><i style="background:var(--c1)"></i>Malignant</span></div></div>
+      <div class="plot"><h4>First rows of the data</h4><div class="tablewrap" id="d-table"></div></div></div>
+  </div>
+
+  <!-- TAB: TREE -->
+  <div class="panel" id="p-tree">
+    <div class="controls">
+      <div class="ctl"><label for="t-depth">Max depth <output id="t-do"></output></label><input type="range" id="t-depth" min="1" max="12" value="3"></div>
+      <div class="ctl"><label for="t-leaf">Min samples per leaf <output id="t-lo"></output></label><input type="range" id="t-leaf" min="1" max="40" value="5"></div>
+      <div class="ctl" style="max-width:170px"><label for="t-crit">Split criterion</label><select id="t-crit"><option value="gini">Gini</option><option value="entropy">Entropy</option></select></div>
+    </div>
+    <div class="stat" id="t-stat"></div>
+    <div class="plots">
+      <div class="plot"><h4>Accuracy vs. depth (at your min-samples setting)</h4><div id="t-curve"></div>
+        <div class="legend"><span><i class="ln" style="background:var(--c0)"></i>Train</span><span><i class="ln" style="background:var(--c1)"></i>Test</span></div></div>
+      <div class="plot"><h4>Test-set confusion matrix</h4><div id="t-cm"></div></div>
+    </div>
+    <h4 style="margin-top:16px">The learned tree <span style="font-weight:400;color:var(--muted);font-size:.88rem" id="t-note"></span></h4>
+    <div class="treewrap" id="t-tree"></div>
+    <h4 style="margin-top:16px">Which features did the tree rely on?</h4><div class="bars" id="t-imp"></div>
+  </div>
+
+  <!-- TAB: BOOST -->
+  <div class="panel" id="p-boost">
+    <div class="controls">
+      <div class="ctl"><label for="b-n">Rounds (n_estimators) <output id="b-no"></output></label><input type="range" id="b-n" min="1" max="300" value="100"></div>
+      <div class="ctl"><label for="b-eta">learning_rate η <output id="b-eo"></output></label><input type="range" id="b-eta" min="0.01" max="1" step="0.01" value="0.1"></div>
+      <div class="ctl"><label for="b-d">max_depth <output id="b-do"></output></label><input type="range" id="b-d" min="1" max="8" value="3"></div>
+      <div class="ctl"><label for="b-l">reg_lambda λ <output id="b-lo"></output></label><input type="range" id="b-l" min="0" max="20" step="0.5" value="1"></div>
+      <div class="ctl"><label for="b-g">gamma γ <output id="b-go"></output></label><input type="range" id="b-g" min="0" max="5" step="0.1" value="0"></div>
+      <div class="ctl"><label for="b-m">min_child_weight <output id="b-mo"></output></label><input type="range" id="b-m" min="0" max="10" step="0.5" value="1"></div>
+      <div class="ctl"><label for="b-s">subsample <output id="b-so"></output></label><input type="range" id="b-s" min="0.3" max="1" step="0.05" value="1"></div>
+      <div class="ctl"><label for="b-t">Decision threshold <output id="b-to"></output></label><input type="range" id="b-t" min="0.05" max="0.95" step="0.01" value="0.5"></div>
+    </div>
+    <div class="btnrow" style="margin-bottom:10px"><button class="btn ghost sm" id="b-best">Jump to best test round (early stopping)</button><button class="btn ghost sm" id="b-reset">Reset to defaults</button><span id="b-time" style="font-size:.85rem;color:var(--muted)"></span></div>
+    <div class="stat" id="b-stat"></div>
+    <div class="plots">
+      <div class="plot"><div class="btnrow" style="justify-content:space-between"><h4 style="margin:0">Learning curves</h4><div class="seg" id="b-metric"></div></div><div id="b-curve"></div>
+        <div class="legend"><span><i class="ln" style="background:var(--c0)"></i>Train</span><span><i class="ln" style="background:var(--c1)"></i>Test</span><span><i class="ln" style="background:var(--good)"></i>Best test round</span></div></div>
+      <div class="plot"><h4>Test-set confusion matrix at your threshold</h4><div id="b-cm"></div>
+        <p style="font-size:.88rem;color:var(--muted);margin-top:8px">Lower the threshold to catch more malignant cases (higher recall) at the price of more false alarms (lower precision).</p></div>
+    </div>
+    <h4 style="margin-top:16px">Which features did the boosted trees rely on? <span style="font-weight:400;color:var(--muted);font-size:.88rem">(share of total split gain)</span></h4><div class="bars" id="b-imp"></div>
+    <h4 style="margin-top:16px">Peek inside: tree number <input type="number" id="b-view" min="1" value="1" style="width:70px"> <span style="font-weight:400;color:var(--muted);font-size:.88rem">Leaves hold <b>log-odds corrections</b> (positive → toward malignant). They are multiplied by η and summed over all trees.</span></h4>
+    <div class="treewrap" id="b-tree"></div>
+  </div>
+
+  <!-- TAB: COMPARE -->
+  <div class="panel" id="p-cmp">
+    <p>Your current <b>decision tree</b> (tab ②) versus your current <b>boosted model</b> (tab ③), on the same test patients.</p>
+    <div class="plots">
+      <div class="plot"><div class="tablewrap" id="c-table"></div></div>
+      <div class="plot"><h4>ROC curves (test set)</h4><div id="c-roc"></div>
+        <div class="legend"><span><i class="ln" style="background:var(--c0)"></i>Decision tree</span><span><i class="ln" style="background:var(--c1)"></i>Boosting</span><span><i class="ln" style="background:var(--muted)"></i>Coin flip</span></div></div>
+    </div>
+    <div class="lab" style="margin-top:26px"><span class="labtag">Try it</span>
+      <h3>Is the difference real, or just luck of the split?</h3>
+      <p>Repeat the whole experiment on 10 different random train/test splits using your current settings. A trustworthy comparison looks at the <b>average and spread</b>, not one lucky split.</p>
+      <div class="btnrow"><button class="btn" id="c-run">Run 10 random splits</button><span id="c-prog" style="color:var(--muted);font-size:.9rem"></span></div>
+      <div id="c-res"></div>
+    </div>
+    <h4 style="margin-top:22px">Same model in Python</h4>
+    <p style="font-size:.95rem">Run this in a notebook (<code>pip install xgboost scikit-learn</code>). It reflects your current slider settings; the lesson uses the 10 features listed below, the full dataset has 30.</p>
+    <pre class="code" id="c-code"><button class="btn sm copy" id="c-copy">Copy</button><code></code></pre>
+  </div>
+</section>
+
+<!-- ============ 9. WRAP-UP ============ -->
+<section class="sec" id="s-wrap" data-nav="Pros, cons & practical tips">
+  <div class="kicker">Part 9</div>
+  <h2>Gradient boosting &amp; XGBoost: when and how to use it</h2>
+  <div class="pc">
+    <div class="pro"><h4>✅ Merits</h4><ul>
+      <li><b>Excellent accuracy on tabular data</b> (spreadsheets, logs, sensor tables); a strong default baseline.</li>
+      <li><b>Handles non-linearity and feature interactions</b> without manual feature engineering.</li>
+      <li><b>No scaling needed</b>, robust to outliers in the features, tolerant of missing values (XGBoost).</li>
+      <li><b>Many ways to regularise</b> (η, depth, λ, γ, subsampling, early stopping).</li>
+      <li><b>Fast and scalable</b> in modern implementations; feature importances for insight.</li></ul></div>
+    <div class="con"><h4>⚠️ Demerits</h4><ul>
+      <li><b>Many hyper-parameters</b> to tune; needs validation discipline.</li>
+      <li><b>Can overfit</b> noisy or small datasets if run too long.</li>
+      <li><b>Less interpretable</b> than a single tree (hundreds of trees); use feature importance / SHAP to explain.</li>
+      <li><b>Sequential training</b> limits parallelism across trees; predictions slower than a single tree or linear model.</li>
+      <li><b>Not magic for images, audio or text</b> (deep learning usually wins); <b>cannot extrapolate</b> beyond training range.</li></ul></div>
+  </div>
+  <h3>Practical checklist</h3>
+  <div class="grid2">
+    <div class="card"><h4>Workflow</h4><ol style="margin:0;padding-left:1.2em"><li>Split data first (train / validation / test). Keep the test set untouched.</li><li>Start with defaults, then lower η (e.g. 0.05) and use <b>early stopping</b> on the validation set.</li><li>Tune <code>max_depth</code>, <code>min_child_weight</code>, <code>subsample</code>, <code>colsample_bytree</code>; then λ, γ.</li><li>Refit on train + validation with the chosen number of rounds, evaluate once on test.</li></ol></div>
+    <div class="card"><h4>Common pitfalls</h4><ul style="margin:0;padding-left:1.1em"><li><b>Data leakage</b>: features that secretly contain the answer, or preprocessing fit on all data.</li><li><b>Imbalanced classes</b>: accuracy misleads; use precision/recall/AUC and consider <code>scale_pos_weight</code>.</li><li><b>Random splits on time-series</b>: split by time instead.</li><li><b>Reading importances as causes</b>: they show usefulness for prediction, not causation.</li></ul></div>
+  </div>
+  <div class="callout good"><span class="tag">Rule of thumb</span><p>Linear / logistic regression → fast, transparent baseline. Random forest → low-tuning robust model. <b>Gradient boosting / XGBoost → often the most accurate on tabular data when you can spend a little time tuning.</b></p></div>
+</section>
+
+<!-- ============ 10. QUIZ ============ -->
+<section class="sec" id="s-quiz" data-nav="Quiz">
+  <div class="kicker">Part 10</div>
+  <h2>Check yourself</h2>
+  <div id="quiz"></div>
+  <div class="btnrow"><button class="btn" id="quiz-reset">Reset quiz</button><b id="quiz-score"></b></div>
+</section>
+
+<!-- ============ 11. CHEAT SHEET ============ -->
+<section class="sec" id="s-cheat" data-nav="Cheat sheet & references">
+  <div class="kicker">Reference</div>
+  <h2>One-page cheat sheet</h2>
+  <dl class="gloss">
+    <dt>Decision tree</dt><dd>Flowchart of yes/no questions learned from data; predicts a constant per leaf.</dd>
+    <dt>Gini / Entropy</dt><dd>Impurity measures: 0 when a node is pure, maximal at a 50/50 mix.</dd>
+    <dt>Information gain</dt><dd>Parent impurity minus weighted child impurity; the split with the biggest gain wins.</dd>
+    <dt>Overfitting</dt><dd>Great on training data, worse on new data: the model memorised noise.</dd>
+    <dt>Bias / variance</dt><dd>Bias = error from too simple a model; variance = sensitivity to the particular training sample.</dd>
+    <dt>Bagging</dt><dd>Average many independently trained trees on resamples → lowers variance.</dd>
+    <dt>Boosting</dt><dd>Add trees sequentially, each fixing the current errors → lowers bias.</dd>
+    <dt>Residual</dt><dd>Actual − predicted. The negative gradient of squared error.</dd>
+    <dt>Learning rate (η)</dt><dd>Shrinks each new tree’s contribution; small η + more trees is usually safer.</dd>
+    <dt>Gradient g, Hessian h</dt><dd>First and second derivative of the loss w.r.t. the prediction; XGBoost uses both.</dd>
+    <dt>λ, γ</dt><dd>λ shrinks leaf values (L2). γ is the minimum gain a split must achieve.</dd>
+    <dt>Early stopping</dt><dd>Stop adding trees when validation error stops improving.</dd>
+    <dt>Precision / Recall</dt><dd>Precision: how many alarms were real. Recall: how many real cases were caught.</dd>
+    <dt>ROC AUC</dt><dd>Threshold-free ranking quality; 1 = perfect, 0.5 = chance.</dd>
+  </dl>
+  <h3 style="margin-top:22px">Sources &amp; further reading</h3>
+  <ul class="foot" style="padding-left:1.2em;margin:0">
+    <li>Breiman, Friedman, Olshen &amp; Stone (1984). <i>Classification and Regression Trees</i> (CART).</li>
+    <li>Friedman, J. H. (2001). “Greedy function approximation: a gradient boosting machine.” <i>Annals of Statistics</i>.</li>
+    <li>Chen, T. &amp; Guestrin, C. (2016). “XGBoost: A scalable tree boosting system.” <i>KDD ’16</i>. Official docs: <a href="https://xgboost.readthedocs.io" target="_blank" rel="noopener">xgboost.readthedocs.io</a></li>
+    <li>Wolberg, Street &amp; Mangasarian. Breast Cancer Wisconsin (Diagnostic) dataset, UCI Machine Learning Repository; also bundled as <code>sklearn.datasets.load_breast_cancer</code>. Ten of the 30 features are used here.</li>
+    <li>Hastie, Tibshirani &amp; Friedman. <i>The Elements of Statistical Learning</i>, chapters on trees, boosting and ensembles.</li>
+  </ul>
+  <p class="foot">Built as a single self-contained file: all code, data and charts run locally in your browser.</p>
+</section>
+
+</main>
+</div>
+<script type="application/json" id="data">{"features":["mean radius","mean texture","mean area","mean smoothness","mean concavity","mean concave points","worst radius","worst texture","worst area","worst concave points"],"X":[[17.99,10.38,1001.0,0.1184,0.3001,0.1471,25.38,17.33,2019.0,0.2654],[20.57,17.77,1326.0,0.08474,0.0869,0.07017,24.99,23.41,1956.0,0.186],[19.69,21.25,1203.0,0.1096,0.1974,0.1279,23.57,25.53,1709.0,0.243],[11.42,20.38,386.1,0.1425,0.2414,0.1052,14.91,26.5,567.7,0.2575],[20.29,14.34,1297.0,0.1003,0.198,0.1043,22.54,16.67,1575.0,0.1625],[12.45,15.7,477.1,0.1278,0.1578,0.08089,15.47,23.75,741.6,0.1741],[18.25,19.98,1040.0,0.09463,0.1127,0.074,22.88,27.66,1606.0,0.1932],[13.71,20.83,577.9,0.1189,0.09366,0.05985,17.06,28.14,897.0,0.1556],[13.0,21.82,519.8,0.1273,0.1859,0.09353,15.49,30.73,739.3,0.206],[12.46,24.04,475.9,0.1186,0.2273,0.08543,15.09,40.68,711.4,0.221],[16.02,23.24,797.8,0.08206,0.03299,0.03323,19.19,33.88,1150.0,0.09975],[15.78,17.89,781.0,0.0971,0.09954,0.06606,20.42,27.28,1299.0,0.181],[19.17,24.8,1123.0,0.0974,0.2065,0.1118,20.96,29.94,1332.0,0.1767],[15.85,23.95,782.7,0.08401,0.09938,0.05364,16.84,27.66,876.5,0.1119],[13.73,22.61,578.3,0.1131,0.2128,0.08025,15.03,32.01,697.7,0.2208],[14.54,27.54,658.8,0.1139,0.1639,0.07364,17.46,37.13,943.2,0.1712],[14.68,20.13,684.5,0.09867,0.07395,0.05259,19.07,30.88,1138.0,0.1609],[16.13,20.68,798.8,0.117,0.1722,0.1028,20.96,31.48,1315.0,0.2073],[19.81,22.15,1260.0,0.09831,0.1479,0.09498,27.32,30.88,2398.0,0.2388],[13.54,14.36,566.3,0.09779,0.06664,0.04781,15.11,19.26,711.2,0.1288],[13.08,15.71,520.0,0.1075,0.04568,0.0311,14.5,20.49,630.5,0.07283],[9.504,12.44,273.9,0.1024,0.02956,0.02076,10.23,15.66,314.9,0.06227],[15.34,14.26,704.4,0.1073,0.2077,0.09756,18.07,19.08,980.9,0.2393],[21.16,23.04,1404.0,0.09428,0.1097,0.08632,29.17,35.59,2615.0,0.2009],[16.65,21.38,904.6,0.1121,0.1525,0.0917,26.46,31.56,2215.0,0.2095],[17.14,16.4,912.7,0.1186,0.2229,0.1401,22.25,21.4,1461.0,0.255],[14.58,21.53,644.8,0.1054,0.1425,0.08783,17.62,33.21,896.9,0.2701],[18.61,20.25,1094.0,0.0944,0.149,0.07731,21.31,27.26,1403.0,0.149],[15.3,25.27,732.4,0.1082,0.1683,0.08751,20.27,36.71,1269.0,0.2024],[17.57,15.05,955.1,0.09847,0.09875,0.07953,20.01,19.52,1227.0,0.1456],[18.63,25.11,1088.0,0.1064,0.2319,0.1244,23.15,34.01,1670.0,0.1848],[11.84,18.7,440.6,0.1109,0.1218,0.05182,16.82,28.12,888.7,0.1546],[17.02,23.98,899.3,0.1197,0.2417,0.1203,20.88,32.09,1344.0,0.1847],[19.27,26.47,1162.0,0.09401,0.1657,0.07593,24.15,30.9,1813.0,0.1785],[16.13,17.88,807.2,0.104,0.1354,0.07752,20.21,27.26,1261.0,0.1864],[16.74,21.59,869.5,0.0961,0.1348,0.06018,20.01,29.02,1229.0,0.1813],[14.25,21.72,633.0,0.09823,0.1319,0.05598,15.89,30.36,799.6,0.1447],[13.03,18.42,523.8,0.08983,0.02562,0.02923,13.3,22.81,545.9,0.05013],[14.99,25.2,698.8,0.09387,0.02398,0.02899,14.99,25.2,698.8,0.02899],[13.48,20.82,559.2,0.1016,0.1063,0.05439,15.53,26.02,740.4,0.2258],[13.44,21.58,563.0,0.08162,0.0311,0.02031,15.93,30.25,787.9,0.1112],[10.95,21.35,371.1,0.1227,0.1044,0.05669,12.84,35.34,514.0,0.1424],[19.07,24.81,1104.0,0.09081,0.2107,0.09961,24.09,33.17,1651.0,0.2493],[13.28,20.28,545.2,0.1041,0.09847,0.06158,17.38,28.0,907.2,0.1492],[13.17,21.81,531.5,0.09714,0.08259,0.05252,16.23,29.89,740.7,0.1607],[18.65,17.6,1076.0,0.1099,0.1974,0.1009,22.82,21.32,1567.0,0.2378],[8.196,16.84,201.9,0.086,0.01588,0.005917,8.964,21.96,242.2,0.02564],[13.17,18.66,534.6,0.1158,0.1226,0.0734,15.67,27.95,759.4,0.2088],[12.05,14.63,449.3,0.1031,0.06592,0.02749,13.76,20.7,582.6,0.06548],[13.49,22.3,561.0,0.08752,0.04751,0.03384,15.15,31.82,698.8,0.1282],[11.76,21.6,427.9,0.08637,0.01657,0.01115,12.98,25.72,516.5,0.03715],[13.64,16.34,571.8,0.07685,0.01857,0.01723,14.67,23.19,656.7,0.08586],[11.94,18.24,437.6,0.08261,0.01972,0.01349,13.1,21.33,527.2,0.06296],[18.22,18.7,1033.0,0.1148,0.1772,0.106,20.6,24.13,1321.0,0.1325],[15.1,22.02,712.8,0.09056,0.05253,0.03334,18.1,31.69,1030.0,0.153],[11.52,18.75,409.0,0.09524,0.03036,0.02278,12.84,22.47,506.2,0.06316],[19.21,18.57,1152.0,0.1053,0.1323,0.08994,26.14,28.14,2145.0,0.2091],[14.71,21.59,656.9,0.1137,0.1293,0.08123,17.87,30.7,985.5,0.1834],[13.05,19.31,527.2,0.0806,0.000692,0.004167,14.23,22.25,624.1,0.01111],[8.618,11.79,224.5,0.09752,0.02061,0.007799,9.507,15.4,274.9,0.04419],[10.17,14.88,311.9,0.1134,0.01084,0.0129,11.02,17.45,368.6,0.02579],[8.598,20.98,221.8,0.1243,0.03,0.009259,9.565,27.04,273.9,0.02778],[14.25,22.15,645.7,0.1049,0.2135,0.08653,17.67,29.51,959.5,0.1785],[9.173,13.86,260.9,0.07721,0.05988,0.0218,10.01,19.23,310.1,0.05087],[12.68,23.84,499.0,0.1122,0.1128,0.06873,17.09,33.47,888.3,0.1716],[14.78,23.94,668.3,0.1172,0.1267,0.09029,17.31,33.39,925.1,0.1614],[9.465,21.01,269.4,0.1044,0.02172,0.01504,10.41,31.56,330.7,0.06517],[11.31,19.04,394.1,0.08139,0.03709,0.0223,12.33,23.84,466.7,0.06961],[9.029,17.33,250.5,0.1066,0.313,0.04375,10.31,22.65,324.7,0.175],[12.78,16.49,502.5,0.09831,0.03653,0.02864,13.46,19.76,554.9,0.05882],[18.94,21.31,1130.0,0.09009,0.108,0.07951,24.86,26.58,1866.0,0.1789],[8.888,14.64,244.0,0.09783,0.08606,0.02872,9.733,15.67,284.4,0.04786],[17.2,24.52,929.4,0.1071,0.1692,0.07944,23.32,33.82,1681.0,0.1899],[13.8,15.79,584.1,0.1007,0.07789,0.05069,16.57,20.86,812.4,0.1383],[12.31,16.52,470.9,0.09172,0.03372,0.02272,14.11,23.21,611.1,0.0866],[16.07,19.65,817.7,0.09168,0.09769,0.06638,19.77,24.56,1223.0,0.152],[13.53,10.94,559.2,0.1291,0.06877,0.06556,14.08,12.49,605.5,0.07407],[18.05,16.15,1006.0,0.1065,0.1684,0.108,22.39,18.91,1610.0,0.2102],[20.18,23.97,1245.0,0.1286,0.3754,0.1604,23.37,31.72,1623.0,0.2508],[12.86,18.0,506.3,0.09934,0.03889,0.02315,14.24,24.82,622.1,0.07926],[11.45,20.97,401.5,0.1102,0.04591,0.02233,13.11,32.16,525.1,0.06127],[13.34,15.86,520.0,0.1078,0.1169,0.06987,15.53,23.19,614.9,0.1708],[25.22,24.91,1878.0,0.1063,0.3339,0.1845,30.0,33.62,2562.0,0.2867],[19.1,26.29,1132.0,0.1215,0.1937,0.1469,20.33,32.72,1298.0,0.1841],[12.0,15.65,443.3,0.09723,0.04151,0.01863,13.67,24.9,567.9,0.07632],[18.46,18.52,1075.0,0.09874,0.1335,0.08795,22.93,27.68,1603.0,0.1642],[14.48,21.46,648.2,0.09444,0.1204,0.04938,16.21,29.25,808.9,0.1225],[19.02,24.59,1076.0,0.09029,0.1468,0.08271,24.56,30.41,1623.0,0.1956],[12.36,21.8,466.1,0.08772,0.06015,0.03745,13.83,30.5,574.7,0.1205],[14.64,15.24,651.9,0.1132,0.09966,0.07064,16.34,18.24,803.6,0.1397],[14.62,24.02,662.7,0.08974,0.03102,0.02957,16.11,29.11,803.7,0.06946],[15.37,22.76,728.2,0.092,0.1122,0.07483,16.43,25.84,830.9,0.1476],[13.27,14.76,551.7,0.07355,0.03261,0.02648,16.36,22.35,830.6,0.1001],[13.45,18.3,555.1,0.1022,0.03974,0.0278,15.1,25.94,699.4,0.07911],[15.06,19.83,705.6,0.1039,0.17,0.08815,18.23,24.23,1025.0,0.2115],[20.26,23.03,1264.0,0.09078,0.1465,0.08683,24.22,31.59,1750.0,0.1573],[12.18,17.84,451.1,0.1045,0.0249,0.02941,12.83,20.92,495.2,0.05882],[9.787,19.94,294.5,0.1024,0.006829,0.007937,10.92,26.29,366.1,0.02381],[11.6,12.84,412.6,0.08983,0.04196,0.0335,13.06,17.16,512.5,0.08449],[14.42,19.77,642.5,0.09752,0.09388,0.05839,16.33,30.86,826.4,0.1565],[13.61,24.98,582.7,0.09488,0.08625,0.04489,16.99,35.27,906.5,0.1184],[6.981,13.43,143.5,0.117,0.0,0.0,7.93,19.54,185.2,0.0],[12.18,20.52,458.7,0.08013,0.02383,0.0177,13.34,32.84,547.8,0.07431],[9.876,19.4,298.3,0.1005,0.06154,0.03029,10.76,26.83,361.2,0.09749],[10.49,19.29,336.1,0.09989,0.02995,0.01201,11.54,23.31,402.8,0.03203],[13.11,15.56,530.2,0.1398,0.2071,0.09601,16.31,22.4,827.2,0.1986],[11.64,18.33,412.5,0.1142,0.0707,0.03485,13.14,29.26,521.7,0.1218],[12.36,18.54,466.7,0.08477,0.02643,0.01921,13.29,27.49,544.1,0.08442],[22.27,19.67,1509.0,0.1326,0.4264,0.1823,28.4,28.01,2360.0,0.291],[11.34,21.26,396.5,0.08759,0.05133,0.01899,13.01,29.15,518.1,0.08278],[9.777,16.99,290.2,0.1037,0.04334,0.01778,11.05,21.47,367.0,0.05334],[12.63,20.76,480.4,0.09933,0.1065,0.06021,13.33,25.47,527.4,0.1105],[14.26,19.65,629.9,0.07837,0.3003,0.07798,15.3,23.73,709.0,0.1505],[10.51,20.19,334.2,0.1122,0.06476,0.03068,11.16,22.75,374.4,0.06136],[8.726,15.83,230.9,0.115,0.04132,0.01924,9.628,19.62,284.4,0.105],[11.93,21.53,438.6,0.09768,0.03328,0.02008,13.67,26.15,583.0,0.07247],[8.95,15.76,245.2,0.09462,0.09263,0.02308,9.414,17.07,270.0,0.03846],[14.87,16.67,682.5,0.1162,0.169,0.08923,18.81,27.37,1095.0,0.2027],[15.78,22.91,782.6,0.1155,0.2133,0.09479,20.19,30.5,1272.0,0.2034],[17.95,20.01,982.0,0.08402,0.07293,0.05596,20.58,27.83,1261.0,0.1185],[11.41,10.82,403.3,0.09373,0.03512,0.02623,12.82,15.97,510.5,0.08958],[18.66,17.12,1077.0,0.1054,0.1457,0.08665,22.25,24.9,1549.0,0.1674],[24.25,20.2,1761.0,0.1447,0.4268,0.2012,26.02,23.99,2073.0,0.2248],[14.5,10.89,640.7,0.1101,0.08842,0.05778,15.7,15.98,745.5,0.1221],[13.37,16.39,553.5,0.07115,0.08092,0.028,14.26,22.75,632.1,0.08978],[13.85,17.21,588.7,0.08785,0.0142,0.01141,15.49,23.58,725.9,0.05104],[13.61,24.69,572.6,0.09258,0.05285,0.03085,16.89,35.64,848.7,0.1329],[19.0,18.91,1138.0,0.08217,0.09271,0.05627,22.32,25.73,1538.0,0.1218],[15.1,16.39,674.5,0.115,0.1138,0.08534,16.11,18.33,762.6,0.1423],[19.79,25.12,1192.0,0.1015,0.2545,0.1149,22.63,33.58,1589.0,0.1732],[12.19,13.29,455.8,0.1066,0.02855,0.02882,13.34,17.81,545.2,0.08187],[15.46,19.48,748.9,0.1092,0.1466,0.08087,19.26,26.0,1156.0,0.1514],[16.16,21.54,809.8,0.1008,0.1043,0.05613,19.47,31.68,1175.0,0.1312],[15.71,13.93,761.7,0.09462,0.07135,0.05933,17.5,19.25,922.8,0.1374],[18.45,21.91,1075.0,0.0943,0.1153,0.06847,22.52,31.39,1590.0,0.1379],[12.77,22.47,506.3,0.09055,0.04711,0.02704,14.49,33.37,653.6,0.09331],[11.71,16.67,423.6,0.1051,0.03592,0.026,13.33,25.48,546.7,0.06968],[11.43,15.39,399.8,0.09639,0.03503,0.02875,12.32,22.02,462.0,0.08476],[14.95,17.57,678.1,0.1167,0.1539,0.08624,18.55,21.43,971.4,0.1667],[11.28,13.39,384.8,0.1164,0.04635,0.04796,11.92,15.77,434.0,0.08611],[9.738,11.97,288.5,0.0925,0.0,0.0,10.62,14.1,342.9,0.0],[16.11,18.05,813.0,0.09721,0.09447,0.05943,19.92,25.27,1233.0,0.1216],[11.43,17.31,398.0,0.1092,0.02031,0.01861,12.78,26.76,503.0,0.06402],[12.9,15.92,512.2,0.08677,0.04894,0.03088,14.48,21.82,643.8,0.1012],[10.75,14.97,355.3,0.07793,0.02251,0.007875,11.95,20.72,441.2,0.03413],[11.9,14.65,432.8,0.1152,0.0371,0.03003,13.15,16.51,509.6,0.06042],[11.8,16.58,432.0,0.1091,0.1659,0.07415,13.74,26.38,591.7,0.1865],[14.95,18.77,689.5,0.08138,0.0905,0.03562,16.25,25.47,809.7,0.08405],[14.44,15.18,640.1,0.0997,0.08487,0.05532,15.85,19.85,766.9,0.1599],[13.74,17.91,585.0,0.07944,0.02881,0.01329,15.34,22.46,725.9,0.06019],[13.0,20.78,519.4,0.1135,0.03136,0.02645,14.16,24.11,616.7,0.06296],[8.219,20.7,203.9,0.09405,0.1321,0.02168,9.092,29.72,249.8,0.07879],[9.731,15.34,300.2,0.1072,0.4108,0.07857,11.02,19.49,380.5,0.1571],[11.15,13.08,381.9,0.09754,0.01982,0.01786,11.99,16.3,440.8,0.05506],[13.15,15.34,538.9,0.09384,0.09293,0.03483,14.77,20.5,677.3,0.09722],[12.25,17.94,460.3,0.08654,0.03885,0.02331,13.59,25.22,564.2,0.08211],[17.68,20.74,963.7,0.1115,0.1855,0.1054,20.47,25.11,1302.0,0.1515],[16.84,19.46,880.2,0.07445,0.0515,0.02771,18.22,28.07,1032.0,0.08436],[12.06,12.74,448.6,0.09311,0.01972,0.01963,13.14,18.41,532.8,0.07025],[10.9,12.96,366.8,0.07515,0.00309,0.006588,12.36,18.2,470.0,0.03953],[11.75,20.18,419.8,0.1089,0.06843,0.03738,13.32,26.21,543.9,0.07909],[19.19,15.94,1157.0,0.08694,0.1193,0.09667,22.03,17.81,1495.0,0.1777],[19.59,18.15,1214.0,0.112,0.2508,0.1286,26.73,26.39,2232.0,0.2247],[12.34,22.22,464.5,0.1012,0.0537,0.02822,13.58,28.68,553.0,0.08194],[23.27,22.04,1686.0,0.08439,0.1324,0.09702,28.01,28.22,2403.0,0.2346],[14.97,19.76,690.2,0.08421,0.01947,0.01939,15.98,25.82,782.1,0.05754],[10.8,9.71,357.6,0.09594,0.02531,0.01698,11.6,12.02,414.0,0.04603],[16.78,18.8,886.3,0.08865,0.08422,0.06576,20.05,26.3,1260.0,0.1474],[17.47,24.68,984.6,0.1049,0.2159,0.1043,23.14,32.33,1660.0,0.1721],[14.97,16.95,685.9,0.09855,0.02602,0.03781,16.11,23.0,793.7,0.08485],[12.32,12.39,464.1,0.1028,0.03987,0.037,13.5,15.64,549.1,0.09391],[13.43,19.63,565.4,0.09048,0.05858,0.03438,17.98,29.87,993.6,0.116],[15.46,11.89,736.9,0.1257,0.2032,0.1097,18.79,17.04,1102.0,0.1827],[11.08,14.71,372.7,0.1006,0.02363,0.02583,11.35,16.82,396.5,0.04306],[10.66,15.15,349.6,0.08792,0.0,0.0,11.54,19.2,408.3,0.0],[8.671,14.45,227.2,0.09138,0.0,0.0,9.262,17.04,259.2,0.0],[9.904,18.06,302.4,0.09699,0.1307,0.03716,11.26,24.39,390.2,0.0991],[16.46,20.11,832.9,0.09831,0.1793,0.08866,17.79,28.45,981.2,0.2035],[13.01,22.22,526.4,0.06251,0.001595,0.001852,14.0,29.02,608.8,0.009259],[12.81,13.06,508.8,0.08739,0.009193,0.0133,13.63,16.15,570.7,0.0399],[27.22,21.87,2250.0,0.1094,0.2871,0.1878,33.12,32.85,3216.0,0.2688],[21.09,26.57,1311.0,0.1141,0.2487,0.1496,26.68,33.48,2089.0,0.2903],[15.7,20.31,766.6,0.09597,0.06593,0.05189,20.11,32.82,1269.0,0.1541],[11.41,14.92,402.0,0.09059,0.06181,0.02361,12.37,17.7,467.2,0.06296],[15.28,22.41,710.6,0.09057,0.05375,0.03263,17.8,28.03,973.1,0.1226],[10.08,15.11,317.5,0.09267,0.001597,0.002404,11.87,21.18,437.0,0.01042],[18.31,18.58,1041.0,0.08588,0.08169,0.05814,21.31,26.36,1410.0,0.1571],[11.71,17.19,420.3,0.09774,0.03809,0.03239,13.01,21.39,521.5,0.1099],[11.81,17.39,428.9,0.1007,0.02353,0.01553,12.57,26.48,489.5,0.04306],[12.3,15.9,463.7,0.0808,0.03844,0.01654,13.35,19.59,546.7,0.04815],[14.22,23.12,609.9,0.1075,0.1981,0.06618,15.74,37.18,762.4,0.1772],[12.77,21.41,507.4,0.08749,0.03112,0.02864,13.75,23.5,579.5,0.04773],[9.72,18.22,288.1,0.0695,0.0,0.0,9.968,20.83,303.8,0.0],[12.34,26.86,477.4,0.1034,0.1085,0.04562,15.65,39.34,768.9,0.1459],[14.86,23.21,671.4,0.1044,0.1697,0.08878,16.08,27.78,784.7,0.1727],[12.91,16.33,516.4,0.07941,0.03873,0.02377,13.88,22.0,600.6,0.08235],[13.77,22.29,588.9,0.12,0.1385,0.06526,16.39,34.01,806.9,0.1673],[18.08,21.84,1024.0,0.07371,0.1103,0.05778,19.76,24.7,1228.0,0.09181],[19.18,22.49,1148.0,0.08523,0.1114,0.06772,23.36,32.06,1688.0,0.1708],[14.45,20.22,642.7,0.09872,0.118,0.0598,18.33,30.12,1044.0,0.1838],[12.23,19.56,461.0,0.09586,0.04187,0.04107,14.44,28.36,638.4,0.108],[17.54,19.32,951.6,0.08968,0.1036,0.07488,20.42,25.84,1239.0,0.1939],[23.29,26.67,1685.0,0.1141,0.3523,0.162,25.12,32.68,1986.0,0.2733],[13.81,23.75,597.8,0.1323,0.1558,0.09176,19.2,41.85,1153.0,0.2013],[12.47,18.6,481.9,0.09965,0.08005,0.03821,14.97,24.64,677.9,0.1015],[15.12,16.68,716.6,0.08876,0.0755,0.04079,17.77,20.24,989.5,0.1252],[9.876,17.27,295.4,0.1089,0.01756,0.01952,10.42,23.22,331.6,0.05588],[17.01,20.26,904.3,0.08772,0.0695,0.0539,19.8,25.05,1210.0,0.1096],[13.11,22.54,529.4,0.1002,0.08705,0.05102,14.55,29.16,639.3,0.1126],[15.27,12.91,725.5,0.08182,0.05892,0.03157,17.38,15.92,932.7,0.1035],[20.58,22.14,1290.0,0.0909,0.164,0.09561,23.24,27.84,1656.0,0.192],[11.84,18.94,428.0,0.08871,0.02669,0.01393,13.3,24.99,546.3,0.06913],[28.11,18.47,2499.0,0.1142,0.3201,0.1595,28.11,18.47,2499.0,0.1595],[17.42,25.56,948.0,0.1006,0.1682,0.06597,18.07,28.07,1021.0,0.1099],[14.19,23.81,610.7,0.09463,0.1115,0.06462,16.86,34.85,811.3,0.1772],[13.86,16.93,578.9,0.1026,0.09901,0.05602,15.75,26.93,750.1,0.1654],[11.89,18.35,432.2,0.09363,0.06636,0.03142,13.25,27.1,531.2,0.1138],[10.2,17.48,321.2,0.08054,0.05774,0.01071,11.48,24.47,403.7,0.03571],[19.8,21.56,1230.0,0.09383,0.1272,0.08691,25.73,28.64,2009.0,0.182],[19.53,32.47,1223.0,0.0842,0.1145,0.06637,27.9,45.41,2477.0,0.1625],[13.65,13.16,568.9,0.09646,0.03888,0.02563,15.34,16.35,706.2,0.08056],[13.56,13.9,561.3,0.1051,0.0786,0.04451,14.98,17.13,686.6,0.0909],[10.18,17.53,313.1,0.1061,0.01768,0.01915,11.17,22.84,375.6,0.05575],[15.75,20.25,761.3,0.1025,0.1147,0.06462,19.56,30.29,1088.0,0.1479],[13.27,17.02,546.4,0.08445,0.03554,0.02456,15.14,23.6,708.8,0.09678],[14.34,13.47,641.2,0.09906,0.05724,0.04603,16.77,16.9,873.2,0.1087],[10.44,15.46,329.6,0.1053,0.006643,0.01216,11.52,19.8,395.4,0.04464],[15.0,15.51,684.5,0.08371,0.06505,0.0378,16.41,19.31,808.2,0.1379],[12.62,23.97,496.4,0.07903,0.05438,0.02036,14.2,31.31,624.0,0.118],[12.83,22.33,503.2,0.1088,0.1695,0.06861,15.2,30.15,706.0,0.1977],[17.05,19.08,895.0,0.1141,0.191,0.109,19.59,24.89,1189.0,0.2543],[11.32,27.08,395.7,0.06883,0.01633,0.003125,12.08,33.75,452.3,0.02083],[11.22,33.81,386.8,0.0778,0.004967,0.006434,12.36,41.78,470.9,0.03002],[20.51,27.81,1319.0,0.09159,0.1554,0.0834,24.47,37.38,1872.0,0.1563],[9.567,15.91,279.6,0.08464,0.01652,0.01667,10.51,19.16,335.9,0.07222],[14.03,21.25,603.4,0.0907,0.01462,0.01896,15.33,30.28,715.5,0.07963],[23.21,26.97,1670.0,0.09509,0.195,0.1237,31.01,34.51,2944.0,0.2593],[20.48,21.46,1306.0,0.08355,0.09042,0.06022,24.22,26.17,1750.0,0.1445],[14.22,27.85,623.9,0.08223,0.1103,0.04408,15.75,40.54,764.0,0.08219],[17.46,39.28,920.6,0.09812,0.1417,0.08811,22.51,44.87,1408.0,0.2066],[13.64,15.6,575.3,0.09423,0.04705,0.03731,14.85,19.05,683.4,0.09222],[12.42,15.04,476.5,0.07926,0.01053,0.01108,13.2,20.37,543.4,0.04052],[11.3,18.19,389.4,0.09592,0.1548,0.02854,12.58,27.96,472.9,0.1218],[13.75,23.77,590.0,0.08043,0.04697,0.02344,15.01,26.34,706.0,0.06106],[19.4,23.5,1155.0,0.1027,0.2049,0.08886,21.65,30.53,1417.0,0.1564],[10.48,19.86,337.7,0.107,0.04831,0.0307,11.48,29.46,402.8,0.06736],[13.2,17.43,541.6,0.07215,0.04336,0.01105,13.94,27.82,602.0,0.0497],[12.89,14.11,512.2,0.0876,0.1374,0.0398,14.39,17.7,639.1,0.1561],[10.65,25.22,347.0,0.09657,0.02379,0.01615,12.25,35.19,455.7,0.06136],[11.52,14.93,406.3,0.1013,0.04328,0.02929,12.65,21.19,491.8,0.09608],[20.94,23.56,1364.0,0.1007,0.2712,0.131,25.58,27.0,2010.0,0.2105],[11.5,18.45,407.4,0.09345,0.02638,0.02069,12.97,22.46,508.9,0.06544],[19.73,19.82,1206.0,0.1062,0.2417,0.0974,25.28,25.59,1933.0,0.2507],[17.3,17.08,928.2,0.1008,0.1266,0.08353,19.85,25.09,1222.0,0.1857],[19.45,19.33,1169.0,0.1035,0.1379,0.08591,25.7,24.57,1972.0,0.1999],[13.96,17.05,602.4,0.1096,0.09789,0.05246,16.39,22.07,826.0,0.1374],[19.55,28.77,1207.0,0.0926,0.1784,0.1144,25.05,36.27,1926.0,0.1941],[15.32,17.27,713.3,0.1335,0.2448,0.1242,17.73,22.66,928.8,0.2229],[15.66,23.2,773.5,0.1109,0.3176,0.1377,19.85,31.64,1226.0,0.2462],[15.53,33.56,744.9,0.1063,0.1751,0.08399,18.49,49.54,1035.0,0.2014],[20.31,27.06,1288.0,0.1,0.1519,0.09333,24.33,39.16,1844.0,0.1697],[17.35,23.06,933.1,0.08662,0.02891,0.02837,19.85,31.47,1218.0,0.08235],[17.29,22.13,947.8,0.08999,0.09697,0.07507,20.39,27.24,1295.0,0.1528],[15.61,19.38,758.6,0.0784,0.04209,0.02847,17.91,31.67,988.6,0.08568],[17.19,22.07,928.3,0.09726,0.09061,0.06527,21.58,29.33,1436.0,0.1984],[20.73,31.12,1419.0,0.09469,0.1367,0.08646,32.49,47.16,3432.0,0.1659],[10.6,18.95,346.4,0.09688,0.06387,0.02642,11.88,22.94,424.8,0.07926],[13.59,21.84,561.0,0.07956,0.04072,0.02142,14.8,30.04,661.5,0.06189],[12.87,16.21,512.2,0.09425,0.039,0.01615,13.9,23.64,597.5,0.0578],[10.71,20.39,344.9,0.1082,0.08448,0.02867,11.69,25.21,410.4,0.086],[14.29,16.82,632.6,0.06429,0.00725,0.00625,14.91,20.65,684.6,0.03333],[11.29,13.04,388.0,0.09834,0.03265,0.02755,12.32,16.18,457.5,0.0875],[21.75,20.99,1491.0,0.09401,0.2195,0.1088,28.19,28.18,2384.0,0.1841],[9.742,15.67,289.9,0.09037,0.01103,0.01407,10.75,20.88,355.2,0.05159],[17.93,24.48,998.9,0.08855,0.05699,0.04744,20.92,34.69,1320.0,0.1136],[11.89,17.36,435.6,0.1225,0.05929,0.07404,12.4,18.99,472.4,0.08946],[11.33,14.16,396.6,0.09379,0.001487,0.003333,12.2,18.99,458.0,0.01111],[18.81,19.98,1102.0,0.08923,0.0802,0.05843,19.96,24.3,1236.0,0.1294],[13.59,17.84,572.3,0.07948,0.01997,0.01238,15.5,26.1,739.1,0.05185],[13.85,15.18,587.4,0.09516,0.04479,0.03711,14.98,21.74,670.0,0.09993],[19.16,26.6,1138.0,0.102,0.1921,0.09664,23.72,35.9,1724.0,0.1872],[11.74,14.02,427.3,0.07813,0.02245,0.02763,13.31,18.26,533.7,0.0829],[19.4,18.18,1145.0,0.1037,0.1626,0.09464,23.79,28.65,1628.0,0.2252],[16.24,18.77,805.1,0.1066,0.1948,0.09052,18.55,25.09,1031.0,0.1732],[12.89,15.7,516.6,0.07818,0.1115,0.0339,13.9,19.69,595.6,0.1017],[12.58,18.4,489.0,0.08393,0.00186,0.002924,13.5,23.08,564.1,0.008772],[11.94,20.76,441.0,0.08605,0.06574,0.03791,13.24,27.29,546.1,0.1155],[12.89,13.12,515.9,0.06955,0.0226,0.01171,13.62,15.54,577.0,0.05366],[11.26,19.96,394.1,0.0802,0.09274,0.05588,11.86,22.33,437.6,0.09314],[11.37,18.89,396.0,0.08713,0.02399,0.02173,12.36,26.14,459.3,0.06203],[14.41,19.73,651.0,0.08757,0.1362,0.06602,15.77,22.13,767.3,0.1021],[14.96,19.1,687.3,0.08992,0.0594,0.04819,16.25,26.19,809.8,0.1489],[12.95,16.02,513.7,0.1005,0.06155,0.0337,13.74,19.93,585.4,0.1056],[11.85,17.46,432.7,0.08372,0.02688,0.0228,13.06,25.75,517.8,0.0914],[12.72,13.78,492.1,0.09667,0.01288,0.01924,13.5,17.48,553.7,0.06343],[13.77,13.27,582.7,0.09198,0.01063,0.01917,14.67,16.93,661.1,0.05802],[10.91,12.35,363.7,0.08518,0.01236,0.01369,11.37,14.82,392.2,0.03194],[11.76,18.14,431.1,0.09968,0.02685,0.03515,13.36,23.39,553.6,0.0716],[14.26,18.17,633.1,0.06576,0.02475,0.01374,16.22,25.26,819.7,0.0753],[10.51,23.09,334.2,0.1015,0.02495,0.01875,10.93,24.22,362.7,0.03125],[19.53,18.9,1217.0,0.115,0.2197,0.1062,25.93,26.24,2053.0,0.198],[12.46,19.89,471.3,0.08451,0.0683,0.03099,13.46,23.07,551.3,0.07625],[20.09,23.86,1247.0,0.108,0.2283,0.128,23.68,29.43,1696.0,0.1923],[10.49,18.61,334.3,0.1068,0.02297,0.0178,11.06,24.54,375.4,0.06528],[11.46,18.16,403.1,0.08853,0.03344,0.01502,12.68,21.61,489.8,0.05509],[11.6,24.49,417.2,0.07474,0.01974,0.01313,12.44,31.62,476.5,0.04815],[13.2,15.82,537.3,0.08511,0.001461,0.003261,14.41,20.45,636.9,0.025],[9.0,14.4,246.3,0.07005,0.003681,0.003472,9.699,20.07,285.5,0.01389],[13.5,12.71,566.2,0.07376,0.002758,0.004419,14.97,16.94,698.7,0.0221],[13.05,13.84,530.6,0.08352,0.004559,0.008829,14.73,17.4,672.4,0.03532],[11.7,19.11,418.7,0.08814,0.01583,0.01148,12.61,26.55,483.1,0.05741],[14.61,15.69,664.9,0.07618,0.01447,0.01877,16.46,21.75,840.8,0.05813],[12.76,13.37,504.1,0.08794,0.04052,0.02548,14.19,16.4,618.8,0.08411],[11.54,10.72,409.1,0.08597,0.01367,0.008907,12.34,12.87,467.8,0.04715],[8.597,18.6,221.2,0.1074,0.0,0.0,8.952,22.44,240.1,0.0],[12.49,16.85,481.6,0.08511,0.004473,0.006423,13.34,19.71,544.2,0.02784],[12.18,14.08,461.4,0.07734,0.01123,0.005051,12.85,16.47,513.1,0.01852],[18.22,18.87,1027.0,0.09746,0.113,0.0795,21.84,25.0,1485.0,0.1776],[9.042,18.9,244.5,0.09968,0.1975,0.04908,10.06,23.4,297.1,0.1145],[12.43,17.0,477.3,0.07557,0.01342,0.01699,12.9,20.21,515.9,0.02832],[10.25,16.18,324.2,0.1061,0.06726,0.03965,11.28,20.61,390.4,0.09744],[20.16,19.66,1274.0,0.0802,0.1155,0.07726,23.06,23.03,1657.0,0.1425],[12.86,13.32,504.8,0.1134,0.038,0.034,14.04,21.08,599.5,0.1155],[20.34,21.51,1264.0,0.117,0.2565,0.1504,25.3,31.86,1938.0,0.2685],[12.2,15.21,457.9,0.08673,0.01994,0.01692,13.75,21.38,583.1,0.05556],[12.67,17.3,489.9,0.1028,0.03193,0.02107,13.71,21.1,574.4,0.05602],[14.11,12.88,616.5,0.09309,0.01765,0.02733,15.53,18.0,749.9,0.0589],[12.03,17.93,446.0,0.07683,0.001546,0.005592,13.07,22.25,523.4,0.02796],[16.27,20.71,813.7,0.1169,0.1478,0.08488,19.28,30.38,1121.0,0.1583],[16.26,21.88,826.8,0.1165,0.1799,0.07981,17.73,25.21,975.2,0.1047],[16.03,15.51,793.2,0.09491,0.1204,0.07041,18.76,21.98,1070.0,0.1981],[12.98,19.35,514.0,0.09579,0.07107,0.0295,14.42,21.95,634.3,0.09858],[11.22,19.86,387.3,0.1054,0.005006,0.007583,11.98,25.78,436.1,0.02022],[11.25,14.78,390.0,0.08306,0.0009737,0.002941,12.76,22.06,492.7,0.01667],[12.3,19.02,464.4,0.08313,0.007756,0.008535,13.35,28.46,544.3,0.03983],[17.06,21.0,918.6,0.1119,0.1508,0.09934,20.99,33.15,1362.0,0.1827],[12.99,14.23,514.3,0.09462,0.03738,0.02098,13.72,16.91,576.0,0.0585],[18.77,21.43,1092.0,0.09116,0.106,0.0609,24.54,34.37,1873.0,0.2048],[10.05,17.53,310.8,0.1007,0.02511,0.01775,11.16,26.84,384.0,0.06499],[23.51,24.27,1747.0,0.1069,0.2308,0.141,30.67,30.73,2906.0,0.2089],[14.42,16.54,641.2,0.09751,0.08007,0.04223,16.67,21.51,862.1,0.1414],[9.606,16.84,280.5,0.08481,0.08422,0.02292,10.75,23.07,353.6,0.0812],[11.06,14.96,373.9,0.1033,0.05397,0.03341,11.92,19.9,440.0,0.1075],[19.68,21.68,1194.0,0.09797,0.1863,0.1103,22.75,34.66,1540.0,0.2255],[11.71,15.45,420.3,0.115,0.04006,0.0325,13.06,18.16,516.4,0.07864],[10.26,14.71,321.6,0.09882,0.03581,0.02037,10.88,19.48,357.1,0.04074],[12.06,18.9,445.3,0.08386,0.00751,0.008488,13.64,27.06,562.6,0.05093],[14.76,14.74,668.7,0.08875,0.04608,0.03528,17.27,17.93,880.8,0.1251],[11.47,16.03,402.7,0.09076,0.02587,0.02322,12.51,20.79,475.8,0.06548],[11.95,14.96,426.7,0.1158,0.01171,0.01787,12.81,17.72,496.2,0.04766],[11.66,17.07,421.0,0.07561,0.008306,0.01162,13.28,19.74,542.5,0.04262],[15.75,19.22,758.6,0.1243,0.2914,0.1242,17.36,24.17,915.3,0.2135],[25.73,17.46,2010.0,0.1149,0.3368,0.1913,33.13,23.58,3234.0,0.2756],[15.08,25.74,716.6,0.1024,0.1235,0.06553,18.51,33.22,1050.0,0.1526],[11.14,14.07,384.6,0.07274,0.04505,0.01471,12.12,15.82,453.5,0.03922],[12.56,19.07,485.8,0.0876,0.103,0.04391,13.37,22.43,547.4,0.09265],[13.05,18.59,512.0,0.1082,0.09603,0.05603,14.19,24.85,591.2,0.1258],[13.87,16.21,593.7,0.08743,0.01502,0.02088,15.11,25.58,694.4,0.05556],[8.878,15.49,241.0,0.08293,0.04721,0.02381,9.981,17.7,302.0,0.04762],[9.436,18.32,278.6,0.1009,0.0271,0.01406,12.02,25.02,439.6,0.05052],[12.54,18.07,491.9,0.07436,0.001194,0.005449,13.72,20.98,585.7,0.01635],[13.3,21.57,546.1,0.08582,0.03344,0.02424,14.2,29.2,621.2,0.05614],[12.76,18.84,496.6,0.09676,0.02688,0.01781,13.75,25.99,579.7,0.08312],[16.5,18.29,838.1,0.09686,0.05862,0.04835,18.13,25.45,1009.0,0.09123],[13.4,16.95,552.4,0.07937,0.02181,0.01473,14.73,21.7,663.5,0.06987],[20.44,21.78,1293.0,0.0915,0.09799,0.07785,24.31,26.37,1780.0,0.1765],[20.2,26.83,1234.0,0.09905,0.1641,0.1265,24.19,33.81,1671.0,0.2152],[12.21,18.02,458.4,0.09231,0.04392,0.02027,14.29,24.04,624.6,0.08829],[21.71,17.25,1546.0,0.09384,0.1168,0.08465,30.75,26.44,3143.0,0.182],[22.01,21.9,1482.0,0.1063,0.2448,0.1501,27.66,25.8,2227.0,0.2432],[16.35,23.29,840.4,0.09742,0.1811,0.08773,19.38,31.03,1165.0,0.2248],[15.19,13.21,711.8,0.07963,0.03393,0.02657,16.2,15.73,819.1,0.08178],[21.37,15.1,1386.0,0.1001,0.1932,0.1255,22.69,21.84,1535.0,0.1966],[20.64,17.35,1335.0,0.09446,0.1527,0.08941,25.37,23.17,1946.0,0.2112],[13.69,16.07,579.1,0.08302,0.02556,0.02031,14.84,20.21,670.6,0.06987],[16.17,16.07,788.5,0.0988,0.06651,0.05397,16.97,19.14,861.5,0.1251],[10.57,20.22,338.3,0.09073,0.228,0.05941,10.85,22.82,351.9,0.1465],[13.46,28.21,562.1,0.07517,0.01271,0.01117,14.69,35.63,680.6,0.05781],[13.66,15.15,580.6,0.08268,0.04249,0.02471,14.54,19.64,657.0,0.1054],[11.08,18.83,361.6,0.1216,0.1689,0.06367,13.24,32.82,508.1,0.2524],[11.27,12.96,386.3,0.1237,0.079,0.0555,12.84,20.53,476.1,0.1318],[11.04,14.93,372.7,0.07987,0.03546,0.02074,12.09,20.83,447.1,0.06754],[12.05,22.72,447.8,0.06935,0.07943,0.02978,12.57,28.71,488.4,0.1092],[12.39,17.48,462.9,0.1042,0.05892,0.0288,14.18,23.13,600.5,0.09804],[13.28,13.72,541.8,0.08363,0.05077,0.02864,14.24,17.37,623.7,0.09173],[14.6,23.29,664.7,0.08682,0.0839,0.05271,15.79,31.71,758.2,0.1359],[12.21,14.09,462.0,0.08108,0.06839,0.02534,13.13,19.29,529.9,0.0914],[13.88,16.16,596.6,0.07026,0.02045,0.008507,15.51,19.97,745.3,0.04537],[11.27,15.5,392.0,0.08365,0.1007,0.02757,12.04,18.93,450.0,0.08272],[19.55,23.21,1174.0,0.101,0.1856,0.1021,20.82,30.44,1313.0,0.1825],[10.26,12.22,321.6,0.09996,0.01923,0.01968,11.38,15.65,394.5,0.06696],[8.734,16.84,234.3,0.1039,0.0,0.0,10.17,22.8,317.0,0.0],[15.49,19.97,744.7,0.116,0.1891,0.09113,21.2,29.41,1359.0,0.2121],[21.61,22.28,1407.0,0.1167,0.281,0.1562,26.23,28.74,2081.0,0.2422],[12.1,17.72,446.2,0.1029,0.04783,0.03326,13.56,25.8,559.5,0.06266],[14.06,17.18,609.1,0.08045,0.02681,0.03251,14.92,25.34,684.5,0.07911],[13.51,18.89,558.1,0.1059,0.0858,0.05381,14.8,27.2,675.2,0.1453],[12.8,17.46,508.3,0.08044,0.0739,0.04083,13.74,21.06,591.0,0.08296],[11.06,14.83,378.2,0.07741,0.02712,0.007246,12.68,20.35,496.7,0.05556],[11.8,17.26,431.9,0.09087,0.02853,0.01638,13.45,24.49,562.0,0.05356],[17.91,21.02,994.0,0.123,0.3189,0.1198,20.8,27.78,1304.0,0.1964],[11.93,10.91,442.7,0.08872,0.02606,0.01796,13.8,20.14,589.5,0.06876],[12.96,18.29,525.2,0.07351,0.04057,0.01883,14.13,24.61,621.9,0.06608],[12.94,16.17,507.6,0.09879,0.03296,0.0239,13.86,23.02,580.9,0.08388],[12.34,14.95,469.1,0.08682,0.02109,0.02054,13.18,16.85,533.1,0.04793],[10.94,18.59,370.0,0.1004,0.04944,0.02932,12.4,25.58,472.4,0.07887],[16.14,14.86,800.0,0.09495,0.055,0.04528,17.71,19.58,947.9,0.1129],[12.85,21.37,514.5,0.07551,0.06126,0.01867,14.4,27.01,645.8,0.05601],[17.99,20.66,991.7,0.1036,0.1201,0.08824,21.08,25.41,1349.0,0.1974],[12.27,17.92,466.1,0.08685,0.03211,0.02653,14.1,28.88,610.2,0.09532],[11.36,17.57,399.8,0.08858,0.02783,0.021,13.05,36.32,521.3,0.08698],[11.04,16.83,373.2,0.1077,0.03046,0.0248,12.41,26.44,471.4,0.07431],[9.397,21.68,268.8,0.07969,0.03735,0.005128,9.965,27.99,301.0,0.02564],[14.99,22.11,693.7,0.08515,0.06859,0.03876,16.76,31.55,867.1,0.1308],[15.13,29.81,719.5,0.0832,0.04686,0.02739,17.26,36.91,931.4,0.06575],[11.89,21.17,433.8,0.09773,0.02555,0.02179,13.05,27.21,522.9,0.08263],[9.405,21.7,271.2,0.1044,0.02047,0.01257,10.85,31.24,359.4,0.0377],[15.5,21.08,803.1,0.112,0.1522,0.08481,23.17,27.65,1748.0,0.2134],[12.7,12.17,495.0,0.08785,0.0236,0.02402,13.65,16.92,566.9,0.08224],[11.16,21.41,380.3,0.1018,0.008955,0.01076,12.36,28.92,458.0,0.04306],[11.57,19.04,409.7,0.08546,0.05485,0.01428,13.07,26.98,520.5,0.06664],[14.69,13.98,656.1,0.1031,0.145,0.063,16.46,18.34,809.2,0.1108],[11.61,16.02,408.2,0.1088,0.07097,0.04497,12.64,19.67,475.7,0.1105],[13.66,19.13,575.3,0.09057,0.09657,0.04812,15.14,25.5,708.8,0.1407],[9.742,19.12,289.7,0.1075,0.008934,0.01967,11.21,23.17,380.9,0.04589],[10.03,21.28,307.3,0.08117,0.00247,0.005159,11.11,28.94,376.3,0.02579],[10.48,14.98,333.6,0.09816,0.06335,0.02218,12.13,21.57,440.4,0.0931],[10.8,21.98,359.9,0.08801,0.03614,0.01404,12.76,32.04,489.5,0.07485],[11.13,16.62,381.1,0.08151,0.01369,0.0137,11.68,20.29,421.1,0.04044],[12.72,17.67,501.3,0.07896,0.01402,0.01835,13.82,20.96,586.8,0.03612],[14.9,22.53,685.0,0.09947,0.2733,0.09711,16.35,27.57,832.7,0.2475],[12.4,17.68,467.8,0.1054,0.07741,0.02799,12.88,22.91,515.8,0.0737],[20.18,19.54,1250.0,0.1133,0.2133,0.1259,22.03,25.07,1479.0,0.2173],[18.82,21.97,1110.0,0.1018,0.1594,0.08744,22.66,30.93,1603.0,0.1708],[14.86,16.94,673.7,0.08924,0.03346,0.02877,16.31,20.54,777.5,0.07971],[13.98,19.62,599.5,0.106,0.1126,0.06463,17.04,30.8,869.3,0.1827],[12.87,19.54,509.2,0.09136,0.01797,0.0209,14.45,24.38,626.9,0.06384],[14.04,15.98,611.2,0.08458,0.03534,0.02944,15.66,21.58,750.0,0.07453],[13.85,19.6,592.6,0.08684,0.01342,0.02293,15.63,28.01,749.1,0.0589],[14.02,15.66,606.5,0.07966,0.02087,0.02652,14.91,19.31,688.9,0.08216],[10.97,17.2,371.5,0.08915,0.09457,0.03613,12.36,26.87,476.4,0.1555],[17.27,25.42,928.8,0.08331,0.1204,0.05736,20.38,35.46,1284.0,0.1739],[13.78,15.79,585.9,0.08817,0.01055,0.009937,15.27,17.5,706.6,0.03312],[10.57,18.32,340.9,0.08142,0.01993,0.01111,10.94,23.31,366.3,0.02222],[18.03,16.85,990.0,0.08947,0.109,0.06254,20.38,22.02,1292.0,0.1535],[11.99,24.89,441.3,0.103,0.05441,0.04274,12.98,30.36,513.9,0.1202],[17.75,28.03,981.6,0.09997,0.1698,0.08293,21.53,38.54,1437.0,0.197],[14.8,17.66,674.8,0.09179,0.04069,0.0226,16.43,22.74,829.5,0.08308],[14.53,19.34,659.7,0.08388,0.08817,0.02925,16.3,28.39,830.5,0.09594],[21.1,20.52,1384.0,0.09684,0.1572,0.1155,25.68,32.07,2022.0,0.228],[11.87,21.54,432.0,0.06613,0.08777,0.02386,12.79,28.18,507.2,0.0875],[19.59,25.0,1191.0,0.1032,0.1655,0.09063,21.44,30.96,1421.0,0.1466],[12.0,28.23,442.5,0.08437,0.04055,0.01945,13.09,37.88,523.7,0.07116],[14.53,13.98,644.2,0.1099,0.06895,0.06495,15.8,16.93,749.9,0.1069],[12.62,17.15,492.9,0.08583,0.02966,0.02272,14.34,22.15,633.5,0.09851],[13.38,30.72,557.2,0.09245,0.02819,0.03264,15.05,41.61,705.6,0.07763],[11.63,29.29,415.1,0.09357,0.0716,0.02017,13.12,38.81,527.8,0.06835],[13.21,25.25,537.9,0.08791,0.02772,0.02068,14.35,34.23,632.9,0.06005],[13.0,25.13,520.2,0.08369,0.01206,0.01762,14.34,31.88,628.5,0.05921],[9.755,28.2,290.9,0.07984,0.01541,0.01043,10.67,36.92,349.9,0.04866],[17.08,27.15,930.9,0.09898,0.1007,0.06431,22.96,34.49,1648.0,0.1555],[27.42,26.27,2501.0,0.1084,0.3635,0.1689,36.04,31.37,4254.0,0.2625],[14.4,26.99,646.1,0.06995,0.03476,0.01737,15.4,31.98,734.6,0.05563],[11.6,18.36,412.7,0.08508,0.03367,0.01777,12.77,24.02,495.1,0.08288],[13.17,18.22,537.3,0.07466,0.04859,0.0287,14.9,23.89,687.6,0.1045],[13.24,20.13,542.9,0.08284,0.101,0.02833,15.44,25.5,733.5,0.1357],[13.14,20.74,536.9,0.08675,0.1085,0.0351,14.8,25.46,689.1,0.1181],[9.668,18.1,286.3,0.08311,0.01479,0.005769,11.15,24.62,380.2,0.025],[17.6,23.33,980.5,0.09289,0.2136,0.1002,21.57,28.87,1437.0,0.1996],[11.62,18.18,408.8,0.1175,0.102,0.05564,13.36,25.4,528.1,0.1416],[9.667,18.49,289.1,0.08946,0.02948,0.01514,11.14,25.62,385.2,0.0656],[12.04,28.14,449.9,0.08752,0.02367,0.02377,13.6,33.33,567.6,0.05547],[14.92,14.93,686.9,0.08098,0.05539,0.03221,17.18,18.22,906.6,0.1147],[12.27,29.97,465.4,0.07699,0.0,0.0,13.45,38.05,558.9,0.0],[10.88,15.62,358.9,0.1007,0.05115,0.01571,11.94,19.35,433.1,0.07966],[12.83,15.73,506.9,0.0904,0.05835,0.03078,14.09,19.35,605.8,0.09783],[14.2,20.53,618.4,0.08931,0.05063,0.03058,16.45,27.26,828.5,0.1339],[13.9,16.62,599.4,0.06828,0.02224,0.01339,15.14,21.8,718.9,0.06222],[11.49,14.59,404.9,0.1046,0.05308,0.01969,12.4,21.9,467.6,0.07431],[16.25,19.51,815.8,0.1026,0.2236,0.09194,17.39,23.05,939.7,0.1775],[12.16,18.03,455.3,0.09087,0.02916,0.01527,13.34,27.87,547.4,0.0569],[13.9,19.24,602.9,0.07991,0.02995,0.0207,16.41,26.42,830.5,0.0815],[13.47,14.06,546.3,0.1071,0.05786,0.05266,14.83,18.32,660.2,0.1335],[13.7,17.64,571.1,0.0995,0.04548,0.0316,14.96,23.53,686.5,0.09077],[15.73,11.28,747.2,0.1043,0.1191,0.06211,17.01,14.2,854.3,0.1452],[12.45,16.41,476.7,0.09514,0.1544,0.04846,13.78,21.03,580.6,0.1342],[14.64,16.85,666.0,0.08641,0.05192,0.02791,16.46,25.44,831.0,0.07828],[19.44,18.82,1167.0,0.1089,0.2256,0.1194,23.96,30.39,1740.0,0.206],[11.68,16.17,420.5,0.1128,0.04279,0.03132,13.32,21.59,549.8,0.09815],[16.69,20.2,857.6,0.07497,0.03649,0.02307,19.18,26.56,1084.0,0.08737],[12.25,22.44,466.5,0.08192,0.01714,0.01261,14.17,31.99,622.9,0.06335],[17.85,13.23,992.1,0.07838,0.04445,0.04178,19.82,18.42,1210.0,0.08341],[18.01,20.56,1007.0,0.1001,0.117,0.07762,21.53,26.06,1426.0,0.1489],[12.46,12.83,477.3,0.07372,0.007173,0.01149,13.19,16.36,534.0,0.0268],[13.16,20.54,538.7,0.07335,0.018,0.01256,14.5,28.46,648.3,0.04195],[14.87,20.21,680.9,0.09587,0.06824,0.04951,16.01,28.48,783.6,0.1017],[12.65,18.17,485.6,0.1076,0.08017,0.05074,14.38,22.15,633.7,0.1407],[12.47,17.31,480.1,0.08928,0.03609,0.02369,14.06,24.34,607.3,0.1053],[18.49,17.52,1068.0,0.1012,0.1491,0.09183,22.75,22.88,1600.0,0.1663],[20.59,21.24,1320.0,0.1085,0.2188,0.1121,23.86,30.76,1760.0,0.2113],[15.04,16.74,689.4,0.09883,0.07721,0.06142,16.76,20.43,856.9,0.1018],[13.82,24.49,595.9,0.1162,0.1357,0.06759,16.01,32.94,788.0,0.1521],[12.54,16.32,476.3,0.1158,0.05928,0.03279,13.57,21.4,552.0,0.08411],[23.09,19.83,1682.0,0.09342,0.1676,0.1003,30.79,23.87,2782.0,0.2264],[9.268,12.87,248.7,0.1634,0.0973,0.05252,10.28,16.38,300.2,0.1025],[9.676,13.14,272.5,0.1255,0.1188,0.07038,10.6,18.04,328.1,0.1075],[12.22,20.04,453.1,0.1096,0.08175,0.02166,13.16,24.17,515.3,0.08088],[11.06,17.12,366.5,0.1194,0.04063,0.04268,11.69,20.74,411.1,0.09514],[16.3,15.7,819.8,0.09427,0.05526,0.04563,17.32,17.76,928.2,0.1357],[15.46,23.95,731.3,0.1183,0.203,0.0852,17.11,36.33,909.4,0.2163],[11.74,14.69,426.0,0.08099,0.06726,0.02639,12.45,17.6,473.8,0.1056],[14.81,14.7,680.7,0.08472,0.03416,0.02541,15.61,17.58,760.2,0.07955],[13.4,20.52,556.7,0.1106,0.1445,0.08172,16.41,29.66,844.4,0.2051],[14.58,13.66,658.8,0.09832,0.08222,0.04349,16.76,17.24,862.0,0.09186],[15.05,19.07,701.9,0.09215,0.07486,0.04335,17.58,28.06,967.0,0.112],[11.34,18.61,391.2,0.1049,0.04302,0.02594,12.47,23.03,478.6,0.08542],[18.31,20.58,1052.0,0.1068,0.1569,0.09451,21.86,26.2,1493.0,0.151],[19.89,20.26,1214.0,0.1037,0.1411,0.09431,23.73,25.23,1646.0,0.1613],[12.88,18.22,493.1,0.1218,0.04825,0.05303,15.05,24.37,674.7,0.1096],[12.75,16.7,493.8,0.1125,0.0388,0.02995,14.45,21.74,624.1,0.08045],[9.295,13.9,257.8,0.1371,0.03332,0.02421,10.57,17.84,326.6,0.07262],[24.63,21.6,1841.0,0.103,0.231,0.1471,29.92,26.93,2642.0,0.2475],[11.26,19.83,388.1,0.08511,0.005067,0.005664,11.93,26.43,435.9,0.02832],[13.71,18.68,571.0,0.09916,0.05385,0.03783,15.11,25.63,701.9,0.1284],[9.847,15.68,293.2,0.09492,0.0233,0.02416,11.24,22.99,376.5,0.06528],[8.571,13.1,221.3,0.1036,0.02565,0.0151,9.473,18.45,275.6,0.08512],[13.46,18.75,551.1,0.1075,0.04201,0.03152,15.35,25.16,719.8,0.1427],[12.34,12.27,468.5,0.09003,0.02958,0.02647,13.61,19.27,564.9,0.107],[13.94,13.17,594.2,0.1248,0.101,0.06615,14.62,15.38,653.3,0.1015],[12.07,13.44,445.2,0.11,0.03781,0.02798,13.45,15.77,549.9,0.07393],[11.75,17.56,422.9,0.1073,0.05282,0.0444,13.5,27.98,552.3,0.101],[11.67,20.02,416.2,0.1016,0.042,0.02157,13.35,28.81,550.6,0.0812],[13.68,16.33,575.5,0.09277,0.01752,0.0188,15.85,20.2,773.4,0.08704],[20.47,20.67,1299.0,0.09156,0.1523,0.1015,23.23,27.15,1645.0,0.1613],[10.96,17.62,365.6,0.09687,0.05263,0.02788,11.62,26.51,407.5,0.09861],[20.55,20.86,1308.0,0.1046,0.2085,0.1322,24.3,25.48,1809.0,0.2148],[14.27,22.55,629.8,0.1038,0.1463,0.06139,15.29,34.27,728.3,0.1362],[11.69,24.44,406.4,0.1236,0.04515,0.04531,12.98,32.19,487.7,0.1308],[7.729,25.49,178.8,0.08098,0.0,0.0,9.077,30.92,248.0,0.0],[7.691,25.44,170.4,0.08668,0.09252,0.01364,8.678,31.89,223.6,0.05],[11.54,14.44,402.9,0.09984,0.06737,0.02594,12.26,19.68,457.8,0.06918],[14.47,24.99,656.4,0.08837,0.1009,0.0389,16.22,31.73,808.9,0.1205],[14.74,25.42,668.6,0.08275,0.04105,0.03027,16.51,32.29,826.4,0.1095],[13.21,28.06,538.4,0.08671,0.02987,0.03275,14.37,37.17,629.6,0.07958],[13.87,20.7,584.8,0.09578,0.03688,0.02369,15.05,24.75,688.6,0.06845],[13.62,23.23,573.2,0.09246,0.02974,0.02443,15.35,29.09,729.8,0.07174],[10.32,16.35,324.9,0.09434,0.01012,0.005495,11.25,21.77,384.9,0.02381],[10.26,16.58,320.8,0.08877,0.04358,0.02438,10.83,22.04,357.4,0.08333],[9.683,19.34,285.7,0.08491,0.02337,0.009615,10.93,25.59,364.2,0.03846],[10.82,24.21,361.6,0.08192,0.01548,0.00816,13.03,31.45,505.6,0.03264],[10.86,21.48,360.5,0.07431,0.0,0.0,11.66,24.77,412.3,0.0],[11.13,22.44,378.4,0.09566,0.04824,0.02257,12.02,28.26,436.6,0.06413],[12.77,29.43,507.9,0.08276,0.01997,0.01499,13.87,36.0,594.7,0.06498],[9.333,21.94,264.0,0.0924,0.03996,0.01282,9.845,25.05,295.8,0.02564],[12.88,28.92,514.3,0.08123,0.06195,0.02343,13.89,35.74,595.7,0.06493],[10.29,27.61,321.4,0.0903,0.05999,0.02738,10.84,34.91,357.6,0.09127],[10.16,19.59,311.7,0.1003,0.005025,0.01116,10.65,22.88,347.3,0.02232],[9.423,27.88,271.3,0.08123,0.0,0.0,10.49,34.24,330.6,0.0],[14.59,22.68,657.1,0.08473,0.1029,0.03736,15.48,27.27,733.5,0.1105],[11.51,23.93,403.5,0.09261,0.1112,0.04105,12.48,37.16,474.2,0.09653],[14.05,27.15,600.4,0.09929,0.04462,0.04304,15.3,33.17,706.7,0.1048],[11.2,29.37,386.0,0.07449,0.0,0.0,11.92,38.3,439.6,0.0],[15.22,30.62,716.9,0.1048,0.255,0.09429,17.52,42.79,915.0,0.2356],[20.92,25.09,1347.0,0.1099,0.3174,0.1474,24.29,29.41,1819.0,0.2542],[21.56,22.39,1479.0,0.111,0.2439,0.1389,25.45,26.4,2027.0,0.2216],[20.13,28.25,1261.0,0.0978,0.144,0.09791,23.69,38.25,1731.0,0.1628],[16.6,28.08,858.1,0.08455,0.09251,0.05302,18.98,34.12,1124.0,0.1418],[20.6,29.33,1265.0,0.1178,0.3514,0.152,25.74,39.42,1821.0,0.265],[7.76,24.54,181.0,0.05263,0.0,0.0,9.456,30.37,268.6,0.0]],"y":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,0,1,0,0,0,0,0,1,1,0,1,1,0,0,0,0,1,0,1,1,0,0,0,0,1,0,1,1,0,1,0,1,1,0,0,0,1,1,0,1,1,1,0,0,0,1,0,0,1,1,0,0,0,1,1,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,1,1,1,0,1,1,0,0,0,1,1,0,1,0,1,1,0,1,1,0,0,1,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,1,0,1,0,0,1,1,0,0,1,1,0,0,0,0,1,0,0,1,1,1,0,1,0,1,0,0,0,1,0,0,1,1,0,1,1,1,1,0,1,1,1,0,1,0,1,0,0,1,0,1,1,1,1,0,0,1,1,0,0,0,1,0,0,0,0,0,1,1,0,0,1,0,0,1,1,0,1,0,0,0,0,1,0,0,0,0,0,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,1,0,1,0,0,1,0,0,1,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,1,0,0,0,0,1,1,1,0,0,0,0,1,0,1,0,1,0,0,0,1,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,1,1,0,1,1,1,0,1,1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,1,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,1,0,1,0,0,0,0,0,1,0,0,1,0,1,0,0,1,0,1,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,1,0,0,1,0,0,0,0,0,1,1,0,1,0,1,0,0,0,0,0,1,0,0,1,0,1,0,1,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,0]}</script>
+<script>
+'use strict';
+/* =====================================================================
+   ML CORE  -  tiny, dependency-free implementations used by the lesson
+   (decision trees, gradient boosting, XGBoost-style second-order trees)
+   ===================================================================== */
+const ML = (() => {
+  // ---------- utilities ----------
+  function rng(seed) {                       // mulberry32: small seeded random generator
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffle(arr, rand) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function randn(rand) {
+    let u = 0, v = 0;
+    while (u === 0) u = rand();
+    while (v === 0) v = rand();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  const mean = a => { let s = 0; for (const v of a) s += v; return a.length ? s / a.length : 0; };
+  const sd = a => { const m = mean(a); let s = 0; for (const v of a) s += (v - m) * (v - m); return a.length > 1 ? Math.sqrt(s / (a.length - 1)) : 0; };
+  const sigmoid = z => 1 / (1 + Math.exp(-z));
+  const range = n => Array.from({ length: n }, (_, i) => i);
+
+  // ---------- impurity ----------
+  function impurity(counts, crit) {
+    let n = 0;
+    for (const c of counts) n += c;
+    if (n === 0) return 0;
+    if (crit === 'entropy') {
+      let e = 0;
+      for (const c of counts) if (c > 0) { const p = c / n; e -= p * Math.log2(p); }
+      return e;
+    }
+    let s = 0;
+    for (const c of counts) { const p = c / n; s += p * p; }
+    return 1 - s;
+  }
+
+  // ---------- classification tree (CART) ----------
+  function bestClassSplit(X, y, idx, counts, imp, o, feats) {
+    const K = counts.length, n = idx.length;
+    const fl = feats || range(X[0].length);
+    let best = null;
+    for (const f of fl) {
+      const order = idx.slice().sort((a, b) => X[a][f] - X[b][f]);
+      const left = new Array(K).fill(0), right = counts.slice();
+      for (let k = 0; k < n - 1; k++) {
+        const i = order[k];
+        left[y[i]]++; right[y[i]]--;
+        const v = X[i][f], v2 = X[order[k + 1]][f];
+        if (v === v2) continue;
+        const nl = k + 1, nr = n - nl;
+        if (nl < o.minLeaf || nr < o.minLeaf) continue;
+        const w = (nl * impurity(left, o.criterion) + nr * impurity(right, o.criterion)) / n;
+        const gain = imp - w;
+        if (!best || gain > best.gain + 1e-12) best = { f, t: (v + v2) / 2, gain };
+      }
+    }
+    return best && best.gain > 1e-12 ? best : null;
+  }
+
+  function buildClassTree(X, y, idx, o, depth) {
+    depth = depth || 0;
+    const K = o.K || 2;
+    const counts = new Array(K).fill(0);
+    for (const i of idx) counts[y[i]]++;
+    const n = idx.length, imp = impurity(counts, o.criterion);
+    let maj = 0;
+    for (let k = 1; k < K; k++) if (counts[k] > counts[maj]) maj = k;
+    const node = { n, counts, impurity: imp, pred: maj, depth, leaf: true };
+    if (depth >= o.maxDepth || imp === 0 || n < 2 * o.minLeaf || n < 2) return node;
+    const best = bestClassSplit(X, y, idx, counts, imp, o);
+    if (!best) return node;
+    const L = [], R = [];
+    for (const i of idx) (X[i][best.f] <= best.t ? L : R).push(i);
+    node.leaf = false; node.f = best.f; node.t = best.t; node.gain = best.gain;
+    node.left = buildClassTree(X, y, L, o, depth + 1);
+    node.right = buildClassTree(X, y, R, o, depth + 1);
+    return node;
+  }
+  function leafOf(node, x) {
+    while (!node.leaf) node = x[node.f] <= node.t ? node.left : node.right;
+    return node;
+  }
+  function treeProba(node, x, k) { const l = leafOf(node, x); return l.counts[k === undefined ? 1 : k] / l.n; }
+  function treeDepth(node) { return node.leaf ? 0 : 1 + Math.max(treeDepth(node.left), treeDepth(node.right)); }
+  function treeLeaves(node) { return node.leaf ? 1 : treeLeaves(node.left) + treeLeaves(node.right); }
+  function classImportance(root, nf) {
+    const imp = new Array(nf).fill(0);
+    (function rec(nd) {
+      if (nd.leaf) return;
+      imp[nd.f] += nd.n * nd.impurity - nd.left.n * nd.left.impurity - nd.right.n * nd.right.impurity;
+      rec(nd.left); rec(nd.right);
+    })(root);
+    const s = imp.reduce((a, b) => a + b, 0) || 1;
+    return imp.map(v => v / s);
+  }
+
+  // ---------- gradient / hessian tree (used for gradient boosting AND XGBoost) ----------
+  // leaf weight  w = -G / (H + lambda)
+  // split gain   = 1/2 [ GL^2/(HL+lam) + GR^2/(HR+lam) - G^2/(H+lam) ]   (gamma is applied when pruning)
+  function leafWeight(G, H, lam) { const d = H + lam; return d > 1e-12 ? -G / d : 0; }
+  function ghGain(GL, HL, GR, HR, lam) {
+    const G = GL + GR, H = HL + HR;
+    const t = (a, b) => { const d = b + lam; return d > 1e-12 ? a * a / d : 0; };
+    return 0.5 * (t(GL, HL) + t(GR, HR) - t(G, H));
+  }
+  function bestGHSplit(X, g, h, idx, G, H, o) {
+    const n = idx.length, nf = X[0].length;
+    let best = null;
+    for (let f = 0; f < nf; f++) {
+      const order = idx.slice().sort((a, b) => X[a][f] - X[b][f]);
+      let GL = 0, HL = 0;
+      for (let k = 0; k < n - 1; k++) {
+        const i = order[k];
+        GL += g[i]; HL += h[i];
+        const v = X[i][f], v2 = X[order[k + 1]][f];
+        if (v === v2) continue;
+        const GR = G - GL, HR = H - HL;
+        if (HL < o.mcw || HR < o.mcw) continue;
+        const gain = ghGain(GL, HL, GR, HR, o.lambda);
+        if (!best || gain > best.gain + 1e-12) best = { f, t: (v + v2) / 2, gain };
+      }
+    }
+    return best && best.gain > 1e-9 ? best : null;
+  }
+  function buildGHTree(X, g, h, idx, o, depth) {
+    depth = depth || 0;
+    let G = 0, H = 0;
+    for (const i of idx) { G += g[i]; H += h[i]; }
+    const node = { n: idx.length, G, H, depth, leaf: true, w: leafWeight(G, H, o.lambda) };
+    if (depth >= o.maxDepth || idx.length < 2) return node;
+    const best = bestGHSplit(X, g, h, idx, G, H, o);
+    if (!best) return node;
+    const L = [], R = [];
+    for (const i of idx) (X[i][best.f] <= best.t ? L : R).push(i);
+    node.leaf = false; node.f = best.f; node.t = best.t; node.gain = best.gain;
+    node.left = buildGHTree(X, g, h, L, o, depth + 1);
+    node.right = buildGHTree(X, g, h, R, o, depth + 1);
+    return node;
+  }
+  // XGBoost prunes bottom-up: a split is removed when its gain is below gamma
+  function pruneGH(node, gamma) {
+    if (node.leaf) return;
+    pruneGH(node.left, gamma); pruneGH(node.right, gamma);
+    if (node.left.leaf && node.right.leaf && node.gain < gamma) {
+      node.leaf = true; delete node.left; delete node.right;
+    }
+  }
+  // Fast builder: feature columns are pre-sorted once, then partitioned (no re-sorting per node)
+  function presort(X, idx) {
+    const nf = X[0].length, out = [];
+    for (let f = 0; f < nf; f++) out.push(idx.slice().sort((a, b) => X[a][f] - X[b][f]));
+    return out;
+  }
+  function growGH(X, g, h, ords, o, depth, mask) {
+    const idx = ords[0], n = idx.length, nf = ords.length;
+    let G = 0, H = 0;
+    for (const i of idx) { G += g[i]; H += h[i]; }
+    const node = { n, G, H, depth, leaf: true, w: leafWeight(G, H, o.lambda) };
+    if (depth >= o.maxDepth || n < 2) return node;
+    let best = null;
+    for (let f = 0; f < nf; f++) {
+      const order = ords[f];
+      let GL = 0, HL = 0;
+      for (let k = 0; k < n - 1; k++) {
+        const i = order[k];
+        GL += g[i]; HL += h[i];
+        const v = X[i][f], v2 = X[order[k + 1]][f];
+        if (v === v2) continue;
+        const HR = H - HL;
+        if (HL < o.mcw || HR < o.mcw) continue;
+        const gain = ghGain(GL, HL, G - GL, HR, o.lambda);
+        if (!best || gain > best.gain + 1e-12) best = { f, t: (v + v2) / 2, gain };
+      }
+    }
+    if (!best || best.gain <= 1e-9) return node;
+    for (const i of idx) mask[i] = X[i][best.f] <= best.t ? 1 : 0;
+    const Lo = [], Ro = [];
+    for (let f = 0; f < nf; f++) {
+      const l = [], r = [];
+      for (const i of ords[f]) (mask[i] ? l : r).push(i);
+      Lo.push(l); Ro.push(r);
+    }
+    node.leaf = false; node.f = best.f; node.t = best.t; node.gain = best.gain;
+    node.left = growGH(X, g, h, Lo, o, depth + 1, mask);
+    node.right = growGH(X, g, h, Ro, o, depth + 1, mask);
+    return node;
+  }
+  function predGH(node, x) { while (!node.leaf) node = x[node.f] <= node.t ? node.left : node.right; return node.w; }
+  function ghImportance(trees, nf) {
+    const imp = new Array(nf).fill(0);
+    for (const t of trees) (function rec(nd) {
+      if (nd.leaf) return;
+      imp[nd.f] += nd.gain; rec(nd.left); rec(nd.right);
+    })(t);
+    const s = imp.reduce((a, b) => a + b, 0) || 1;
+    return imp.map(v => v / s);
+  }
+
+  // ---------- boosting loop ----------
+  // p: {loss:'squared'|'logistic', rounds, eta, maxDepth, lambda, gamma, mcw, subsample, seed}
+  function boost(Xtr, ytr, Xte, yte, p) {
+    const n = Xtr.length, rand = rng(p.seed || 1);
+    let F0;
+    if (p.loss === 'logistic') {
+      const m = Math.min(Math.max(mean(ytr), 1e-6), 1 - 1e-6);
+      F0 = Math.log(m / (1 - m));
+    } else F0 = mean(ytr);
+    const Ftr = new Float64Array(n).fill(F0);
+    const Fte = new Float64Array(Xte.length).fill(F0);
+    const stagedTr = [Float64Array.from(Ftr)], stagedTe = [Float64Array.from(Fte)];
+    const trees = [];
+    const g = new Float64Array(n), h = new Float64Array(n);
+    const all = range(n), mask = new Uint8Array(n);
+    const sorted = presort(Xtr, all);
+    for (let m = 0; m < p.rounds; m++) {
+      for (let i = 0; i < n; i++) {
+        if (p.loss === 'logistic') { const pr = sigmoid(Ftr[i]); g[i] = pr - ytr[i]; h[i] = Math.max(pr * (1 - pr), 1e-16); }
+        else { g[i] = Ftr[i] - ytr[i]; h[i] = 1; }
+      }
+      let ords = sorted;
+      if (p.subsample < 1) {
+        const keep = new Uint8Array(n); let c = 0;
+        for (let i = 0; i < n; i++) if (rand() < p.subsample) { keep[i] = 1; c++; }
+        if (c >= 2) ords = sorted.map(col => col.filter(i => keep[i]));
+      }
+      const tree = growGH(Xtr, g, h, ords, p, 0, mask);
+      pruneGH(tree, p.gamma);
+      trees.push(tree);
+      for (let i = 0; i < n; i++) Ftr[i] += p.eta * predGH(tree, Xtr[i]);
+      for (let i = 0; i < Xte.length; i++) Fte[i] += p.eta * predGH(tree, Xte[i]);
+      stagedTr.push(Float64Array.from(Ftr)); stagedTe.push(Float64Array.from(Fte));
+    }
+    return { F0, trees, stagedTr, stagedTe, params: p };
+  }
+  function boostPredict(model, x, k) {            // prediction (raw score) using first k trees
+    let F = model.F0;
+    const K = k === undefined ? model.trees.length : k;
+    for (let m = 0; m < K; m++) F += model.params.eta * predGH(model.trees[m], x);
+    return F;
+  }
+
+  // ---------- metrics ----------
+  function logloss(F, y) {
+    let s = 0;
+    for (let i = 0; i < y.length; i++) {
+      const p = Math.min(Math.max(sigmoid(F[i]), 1e-12), 1 - 1e-12);
+      s -= y[i] * Math.log(p) + (1 - y[i]) * Math.log(1 - p);
+    }
+    return s / y.length;
+  }
+  function rmse(F, y) { let s = 0; for (let i = 0; i < y.length; i++) s += (F[i] - y[i]) ** 2; return Math.sqrt(s / y.length); }
+  function confusion(prob, y, thr) {
+    let tp = 0, fp = 0, tn = 0, fn = 0;
+    for (let i = 0; i < y.length; i++) {
+      const pred = prob[i] >= thr ? 1 : 0;
+      if (pred && y[i]) tp++; else if (pred && !y[i]) fp++; else if (!pred && !y[i]) tn++; else fn++;
+    }
+    return { tp, fp, tn, fn };
+  }
+  function scores(c) {
+    const n = c.tp + c.fp + c.tn + c.fn;
+    const acc = n ? (c.tp + c.tn) / n : 0;
+    const prec = c.tp + c.fp ? c.tp / (c.tp + c.fp) : 0;
+    const rec = c.tp + c.fn ? c.tp / (c.tp + c.fn) : 0;
+    const f1 = prec + rec ? 2 * prec * rec / (prec + rec) : 0;
+    return { acc, prec, rec, f1 };
+  }
+  function roc(prob, y) {
+    const order = range(y.length).sort((a, b) => prob[b] - prob[a]);
+    let P = 0, N = 0;
+    for (const v of y) v ? P++ : N++;
+    const pts = [[0, 0]];
+    let tp = 0, fp = 0;
+    for (let k = 0; k < order.length; k++) {
+      const i = order[k];
+      if (y[i]) tp++; else fp++;
+      const nextSame = k + 1 < order.length && prob[order[k + 1]] === prob[i];
+      if (!nextSame) pts.push([fp / N, tp / P]);
+    }
+    let auc = 0;
+    for (let k = 1; k < pts.length; k++) auc += (pts[k][0] - pts[k - 1][0]) * (pts[k][1] + pts[k - 1][1]) / 2;
+    return { pts, auc };
+  }
+
+  // ---------- data: stratified split ----------
+  function stratifiedSplit(y, frac, seed) {
+    const rand = rng(seed);
+    const pos = [], neg = [];
+    y.forEach((v, i) => (v ? pos : neg).push(i));
+    const sp = shuffle(pos, rand), sn = shuffle(neg, rand);
+    const cp = Math.round(sp.length * frac), cn = Math.round(sn.length * frac);
+    const tr = sp.slice(0, cp).concat(sn.slice(0, cn)), te = sp.slice(cp).concat(sn.slice(cn));
+    return { tr: shuffle(tr, rand), te: shuffle(te, rand) };
+  }
+
+  // ---------- toy datasets ----------
+  // Students: x = hours studied (0-10), y = hours slept (3-10); label 1 = pass
+  function makeStudents(seed, kind, n, noise) {
+    const r = rng(seed), X = [], y = [];
+    for (let i = 0; i < n; i++) {
+      const a = r() * 10, b = 3 + r() * 7;
+      let lab;
+      if (kind === 'diagonal') lab = (a + b > 12.2) ? 1 : 0;
+      else lab = (a >= 5.2 || (a >= 3 && b >= 7.2)) ? 1 : 0;
+      if (r() < noise) lab = 1 - lab;
+      X.push([Math.round(a * 100) / 100, Math.round(b * 100) / 100]); y.push(lab);
+    }
+    return { X, y };
+  }
+  // Regression toy: smooth curve + noise
+  function makeCurve(seed, n, noise) {
+    const r = rng(seed), X = [], y = [];
+    for (let i = 0; i < n; i++) {
+      const x = r() * 6;
+      X.push([Math.round(x * 1000) / 1000]);
+      y.push(Math.round((1.5 * Math.sin(1.3 * x) + 0.3 * x + noise * randn(r)) * 1000) / 1000);
+    }
+    return { X, y };
+  }
+
+  return {
+    rng, shuffle, randn, mean, sd, sigmoid, range, impurity,
+    buildClassTree, bestClassSplit, leafOf, treeProba, treeDepth, treeLeaves, classImportance,
+    leafWeight, ghGain, buildGHTree, growGH, presort, pruneGH, predGH, ghImportance,
+    boost, boostPredict, logloss, rmse, confusion, scores, roc, stratifiedSplit, makeStudents, makeCurve
+  };
+})();
+if (typeof module !== 'undefined') module.exports = ML;
+
+</script>
+<script>
+'use strict';
+/* =====================================================================
+   UI PART 1: helpers (charts, trees), navigation, and sections 1-4
+   ===================================================================== */
+(function () {
+  const D = JSON.parse(document.getElementById('data').textContent);
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const raf = window.requestAnimationFrame ? window.requestAnimationFrame.bind(window) : (f => setTimeout(f, 16));
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const f2 = v => (+v).toFixed(2), f3 = v => (+v).toFixed(3), pct = v => (v * 100).toFixed(1) + '%';
+  const fmtNum = v => { const a = Math.abs(v); return a >= 100 ? v.toFixed(1) : a >= 1 ? v.toFixed(2) : v.toFixed(4); };
+  const throttle = fn => { let p = false; return () => { if (p) return; p = true; raf(() => { p = false; fn(); }); }; };
+  function range(id, outId, fmt, cb) {
+    const el = $(id), o = outId ? $(outId) : null;
+    const upd = () => { if (o) o.textContent = fmt ? fmt(+el.value) : el.value; };
+    el.addEventListener('input', () => { upd(); if (cb) cb(); });
+    upd(); return el;
+  }
+  const safe = (name, fn) => { try { fn(); } catch (e) { console.error('[init ' + name + ']', e); } };
+
+  // ---------- chart helpers ----------
+  function scale(d0, d1, r0, r1) { const k = (r1 - r0) / ((d1 - d0) || 1); return v => r0 + (v - d0) * k; }
+  function niceTicks(a, b, n) {
+    const span = (b - a) || 1, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), nm = raw / mag;
+    const step = (nm < 1.5 ? 1 : nm < 3 ? 2 : nm < 7 ? 5 : 10) * mag, out = [];
+    for (let v = Math.ceil(a / step - 1e-9) * step; v <= b + 1e-9; v += step) out.push(+v.toPrecision(12));
+    return out;
+  }
+  function axes(o) {
+    const m = o.m, sx = scale(o.xr[0], o.xr[1], m.l, o.w - m.r), sy = scale(o.yr[0], o.yr[1], o.h - m.b, m.t);
+    const xt = o.xt || niceTicks(o.xr[0], o.xr[1], 6), yt = o.yt || niceTicks(o.yr[0], o.yr[1], 5);
+    const xf = o.xf || (v => v), yf = o.yf || (v => v);
+    let s = '';
+    for (const v of yt) { const y = sy(v); s += `<line class="grid" x1="${m.l}" x2="${o.w - m.r}" y1="${y}" y2="${y}"/><text x="${m.l - 6}" y="${y + 4}" text-anchor="end">${yf(v)}</text>`; }
+    for (const v of xt) { const x = sx(v); s += `<line class="axis" x1="${x}" x2="${x}" y1="${o.h - m.b}" y2="${o.h - m.b + 4}"/><text x="${x}" y="${o.h - m.b + 17}" text-anchor="middle">${xf(v)}</text>`; }
+    s += `<line class="axis" x1="${m.l}" x2="${o.w - m.r}" y1="${o.h - m.b}" y2="${o.h - m.b}"/><line class="axis" x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${o.h - m.b}"/>`;
+    if (o.xl) s += `<text x="${(m.l + o.w - m.r) / 2}" y="${o.h - 5}" text-anchor="middle">${esc(o.xl)}</text>`;
+    if (o.yl) s += `<text transform="translate(13 ${(m.t + o.h - m.b) / 2}) rotate(-90)" text-anchor="middle">${esc(o.yl)}</text>`;
+    return { svg: s, sx, sy };
+  }
+  const defM = { l: 48, r: 12, t: 10, b: 40 };
+  function chart(o, draw) {
+    o.m = o.m || defM;
+    const ax = axes(o);
+    return `<svg viewBox="0 0 ${o.w} ${o.h}" width="${o.w}" role="img" aria-label="${esc(o.label || 'chart')}">${ax.svg}${draw ? draw(ax.sx, ax.sy) : ''}</svg>`;
+  }
+  const path = (pts, sx, sy) => 'M' + pts.map(p => sx(p[0]).toFixed(1) + ',' + sy(p[1]).toFixed(1)).join('L');
+  const line = (pts, sx, sy, color, w, dash, op) => `<path d="${path(pts, sx, sy)}" style="fill:none;stroke:${color};stroke-width:${w || 2.2};${dash ? 'stroke-dasharray:' + dash + ';' : ''}${op ? 'opacity:' + op + ';' : ''}stroke-linejoin:round"/>`;
+  // class marker: class 1 = square (orange), class 0 = circle (blue)
+  function marker(cls, x, y, r, hollow, extra) {
+    const col = cls ? 'var(--c1)' : 'var(--c0)', st = hollow ? `fill:var(--card);stroke:${col};stroke-width:2` : `fill:${col};stroke:var(--card);stroke-width:1`;
+    return cls ? `<rect x="${(x - r).toFixed(1)}" y="${(y - r).toFixed(1)}" width="${2 * r}" height="${2 * r}" rx="2" style="${st}" ${extra || ''}/>`
+      : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="${st}" ${extra || ''}/>`;
+  }
+  const stat = (items) => items.map(it => `<div class="${it[2] || ''}"><small>${it[0]}</small><b>${it[1]}</b></div>`).join('');
+  function barsHTML(names, vals, top) {
+    const order = vals.map((v, i) => i).sort((a, b) => vals[b] - vals[a]).slice(0, top || names.length);
+    const mx = Math.max(...vals, 1e-9);
+    return order.map(i => `<div class="bar"><span>${esc(names[i])}</span><div class="t"><i style="width:${(vals[i] / mx * 100).toFixed(1)}%"></i></div><span>${(vals[i] * 100).toFixed(0)}%</span></div>`).join('');
+  }
+  function cmHTML(c, pos, neg) {
+    return `<div class="cm"><div class="h"></div><div class="h">Predicted<br>${neg}</div><div class="h">Predicted<br>${pos}</div>
+      <div class="rl">Actual ${neg}</div><div class="ok">${c.tn}<br><small>true neg.</small></div><div class="no">${c.fp}<br><small>false pos.</small></div>
+      <div class="rl">Actual ${pos}</div><div class="no">${c.fn}<br><small>false neg.</small></div><div class="ok">${c.tp}<br><small>true pos.</small></div></div>`;
+  }
+
+  // ---------- tree diagram (works for hand-made, classification and boosting trees) ----------
+  function treeSVG(root, o) {
+    const BW = o.boxW || 160, nl = o.nLines || 2, LH = 15, BH = nl * LH + 12, GX = 12, GY = o.gapY || 44, pad = 10;
+    const maxShow = o.maxShow == null ? 99 : o.maxShow, el = o.edge || ['yes', 'no'];
+    let leaves = 0, maxD = 0, anyCut = false;
+    (function lay(nd, d) {
+      nd._d = d; if (d > maxD) maxD = d;
+      if (nd.leaf || d >= maxShow) { nd._x = leaves++; nd._cut = !nd.leaf; if (nd._cut) anyCut = true; }
+      else { nd._cut = false; lay(nd.left, d + 1); lay(nd.right, d + 1); nd._x = (nd.left._x + nd.right._x) / 2; }
+    })(root, 0);
+    const sw = BW + GX, W = leaves * sw + 2 * pad - GX, H = 2 * pad + (maxD + 1) * BH + maxD * GY + (anyCut ? 18 : 0);
+    const px = nd => pad + nd._x * sw + BW / 2, py = nd => pad + nd._d * (BH + GY);
+    let edges = '', nodes = '';
+    (function draw(nd) {
+      const x1 = px(nd), y1 = py(nd) + BH;
+      if (!nd.leaf && !nd._cut) {
+        [nd.left, nd.right].forEach((c, k) => {
+          const x2 = px(c), y2 = py(c), hl = o.hl && o.hl.has(nd) && o.hl.has(c);
+          edges += `<path class="tedge${hl ? ' hl' : ''}" d="M${x1},${y1} C${x1},${y1 + GY / 2} ${x2},${y2 - GY / 2} ${x2},${y2}"/>`;
+          const mx = x1 * 0.5 + x2 * 0.5 + (k ? 6 : -6), my = (y1 + y2) / 2 + 3;
+          edges += `<text class="elab" x="${mx}" y="${my}" text-anchor="${k ? 'start' : 'end'}">${el[k]}</text>`;
+          draw(c);
+        });
+      }
+      const hl = o.hl && o.hl.has(nd), lines = o.lines(nd), cx = px(nd), y0 = py(nd);
+      nodes += `<g class="tnode${hl ? ' hl' : ''}"><rect x="${cx - BW / 2}" y="${y0}" width="${BW}" height="${BH}" rx="9" style="fill:${o.fill(nd)}"/>` +
+        lines.map((t, i) => `<text x="${cx}" y="${y0 + 15 + i * LH}" text-anchor="middle" style="${i === 0 ? 'font-weight:650' : 'opacity:.85'}">${esc(t)}</text>`).join('') + '</g>';
+      if (nd._cut) nodes += `<text x="${cx}" y="${y0 + BH + 14}" text-anchor="middle" class="elab">⋯ more splits hidden</text>`;
+    })(root);
+    return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="decision tree diagram">${edges}${nodes}</svg>`;
+  }
+
+  // ---------- 2-D scatter with optional tree regions / threshold line ----------
+  function scatterSVG(o) {
+    const w = o.w || 470, h = o.h || 360, m = { l: 44, r: 10, t: 8, b: 40 };
+    const ax = axes({ w, h, m, xr: o.xr, yr: o.yr, xl: o.xl, yl: o.yl, xt: o.xt, yt: o.yt });
+    const sx = ax.sx, sy = ax.sy;
+    let under = '', over = '';
+    if (o.tree) {
+      (function rec(nd, x0, x1, y0, y1) {
+        if (nd.leaf) { under += `<rect x="${sx(x0).toFixed(1)}" y="${sy(y1).toFixed(1)}" width="${(sx(x1) - sx(x0)).toFixed(1)}" height="${(sy(y0) - sy(y1)).toFixed(1)}" class="${nd.pred ? 'rc1' : 'rc0'}"/>`; return; }
+        if (nd.f === 0) {
+          const x = sx(nd.t).toFixed(1);
+          over += `<line x1="${x}" x2="${x}" y1="${sy(y0).toFixed(1)}" y2="${sy(y1).toFixed(1)}" style="stroke:var(--ink);stroke-width:1.3;stroke-dasharray:5 3;opacity:.5"/>`;
+          rec(nd.left, x0, nd.t, y0, y1); rec(nd.right, nd.t, x1, y0, y1);
+        } else {
+          const y = sy(nd.t).toFixed(1);
+          over += `<line x1="${sx(x0).toFixed(1)}" x2="${sx(x1).toFixed(1)}" y1="${y}" y2="${y}" style="stroke:var(--ink);stroke-width:1.3;stroke-dasharray:5 3;opacity:.5"/>`;
+          rec(nd.left, x0, x1, y0, nd.t); rec(nd.right, x0, x1, nd.t, y1);
+        }
+      })(o.tree, o.xr[0], o.xr[1], o.yr[0], o.yr[1]);
+    }
+    if (o.line) {
+      const L = o.line;
+      if (L.f === 0) {
+        const x = sx(L.t);
+        under += `<rect x="${m.l}" y="${m.t}" width="${(x - m.l).toFixed(1)}" height="${h - m.b - m.t}" style="fill:var(--accent);opacity:.07"/>`;
+        over += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${m.t}" y2="${h - m.b}" style="stroke:var(--accent);stroke-width:3"/><text x="${(x - 5).toFixed(1)}" y="${m.t + 12}" text-anchor="end" style="fill:var(--accent);font-weight:700">left</text><text x="${(x + 5).toFixed(1)}" y="${m.t + 12}" style="fill:var(--accent);font-weight:700">right</text>`;
+      } else {
+        const y = sy(L.t);
+        under += `<rect x="${m.l}" y="${m.t}" width="${w - m.l - m.r}" height="${(y - m.t).toFixed(1)}" style="fill:var(--accent);opacity:.07"/>`;
+        over += `<line x1="${m.l}" x2="${w - m.r}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" style="stroke:var(--accent);stroke-width:3"/><text x="${w - m.r - 4}" y="${(y - 5).toFixed(1)}" text-anchor="end" style="fill:var(--accent);font-weight:700">left (≤)</text><text x="${w - m.r - 4}" y="${(y + 15).toFixed(1)}" text-anchor="end" style="fill:var(--accent);font-weight:700">right (&gt;)</text>`;
+      }
+    }
+    let pts = '';
+    o.X.forEach((x, i) => { pts += marker(o.y[i], sx(x[0]), sy(x[1]), 5.2, false); });
+    if (o.Xte) o.Xte.forEach((x, i) => { pts += marker(o.yte[i], sx(x[0]), sy(x[1]), 4.6, true); });
+    return `<svg viewBox="0 0 ${w} ${h}" width="${w}" role="img" aria-label="scatter plot of students">${ax.svg}${under}${over}${pts}</svg>`;
+  }
+
+  // ---------- shared toy data: students ----------
+  const FN = ['Hours studied', 'Hours slept'];
+  const stu = ML.makeStudents(380, 'rule', 72, 0.12);
+  const ST = { Xtr: stu.X.slice(0, 48), ytr: stu.y.slice(0, 48), Xte: stu.X.slice(48), yte: stu.y.slice(48) };
+  const XR = [0, 10], YR = [3, 10];
+  const idxTr = ML.range(48);
+  const toyTree = (depth, leaf, X, y, idx) => ML.buildClassTree(X || ST.Xtr, y || ST.ytr, idx || idxTr, { maxDepth: depth, minLeaf: leaf || 1, criterion: 'gini', K: 2 });
+  const accOf = (t, X, y) => { let c = 0; for (let i = 0; i < X.length; i++) if (ML.leafOf(t, X[i]).pred === y[i]) c++; return c / X.length; };
+  const toyNodeLines = nd => nd.leaf ? [nd.pred ? 'Pass ■' : 'Fail ●', `${nd.counts[0]} fail · ${nd.counts[1]} pass`]
+    : [`${FN[nd.f]} ≤ ${f2(nd.t)}`, `gini ${f2(nd.impurity)} · n=${nd.n}`];
+  const toyFill = nd => nd.leaf ? (nd.pred ? 'var(--c1s)' : 'var(--c0s)') : 'var(--card)';
+
+  // ---------- navigation, theme, progress ----------
+  safe('nav', () => {
+    const secs = $$('section.sec[data-nav]'), nav = $('#toc');
+    secs.forEach((s, i) => {
+      const a = document.createElement('a');
+      a.href = '#' + s.id;
+      a.innerHTML = `<b>${i === 0 ? '⌂' : i > 10 ? '★' : i}</b><span></span>`;
+      a.lastChild.textContent = s.getAttribute('data-nav');
+      a.addEventListener('click', () => nav.classList.remove('open'));
+      nav.appendChild(a);
+    });
+    const links = $$('#toc a');
+    const onScroll = () => {
+      const h = document.documentElement, p = h.scrollTop / ((h.scrollHeight - h.clientHeight) || 1);
+      $('#progress').style.width = (p * 100).toFixed(1) + '%';
+      let cur = 0;
+      secs.forEach((s, i) => { if (s.getBoundingClientRect().top < 140) cur = i; });
+      links.forEach((a, i) => a.classList.toggle('on', i === cur));
+    };
+    window.addEventListener('scroll', throttle(onScroll)); onScroll();
+    $('#navtoggle').addEventListener('click', () => nav.classList.toggle('open'));
+    const root = document.documentElement;
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) root.setAttribute('data-theme', 'dark');
+    $('#themebtn').addEventListener('click', () => root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+  });
+
+  // =====================================================================
+  // PART 1: umbrella walk-through
+  // =====================================================================
+  safe('umbrella', () => {
+    const YES = { leaf: true, lines: ['Take the umbrella ☂️'], res: 1 }, NO = { leaf: true, lines: ['Leave it at home 😎'], res: 0 };
+    const root = {
+      lines: ['Is the chance of rain', 'above 50%?'], title: 'Is the chance of rain above 50%?', left: { ...YES },
+      right: {
+        lines: ['Is the sky very', 'cloudy?'], title: 'Is the sky very cloudy?',
+        left: { lines: ['Outside for more', 'than 1 hour?'], title: 'Will you be outside for more than 1 hour?', left: { ...YES }, right: { ...NO } },
+        right: { ...NO }
+      }
+    };
+    let cur = root, visited = new Set([root]);
+    function draw() {
+      const ctl = $('#umb-ctl'), st = $('#umb-status');
+      if (cur.leaf) {
+        st.innerHTML = `<span class="tag">Decision reached (a leaf)</span><p><b>${cur.lines[0]}</b>. Notice you only needed ${visited.size - 1} question${visited.size - 1 === 1 ? '' : 's'} to get here: you never asked the questions on the other branches.</p>`;
+        ctl.innerHTML = `<button class="btn" id="umb-reset">↺ Start over</button>`;
+        $('#umb-reset').onclick = () => { cur = root; visited = new Set([root]); draw(); };
+      } else {
+        st.innerHTML = `<span class="tag">Current node</span><p><b>${cur.title}</b></p>`;
+        ctl.innerHTML = `<button class="btn" id="umb-y">Yes</button><button class="btn ghost" id="umb-n">No</button><button class="btn ghost sm" id="umb-reset">↺ Reset</button>`;
+        $('#umb-y').onclick = () => { cur = cur.left; visited.add(cur); draw(); };
+        $('#umb-n').onclick = () => { cur = cur.right; visited.add(cur); draw(); };
+        $('#umb-reset').onclick = () => { cur = root; visited = new Set([root]); draw(); };
+      }
+      $('#umb-tree').innerHTML = treeSVG(root, { boxW: 170, nLines: 2, gapY: 50, hl: visited, lines: nd => nd.lines, fill: nd => nd.leaf ? (nd.res ? 'var(--c0s)' : 'var(--c1s)') : 'var(--card)', edge: ['Yes', 'No'] });
+    }
+    draw();
+  });
+
+  // =====================================================================
+  // PART 2a: impurity meter
+  // =====================================================================
+  safe('impurity', () => {
+    const gini = p => 1 - p * p - (1 - p) * (1 - p), ent = p => (p <= 0 || p >= 1) ? 0 : -(p * Math.log2(p) + (1 - p) * Math.log2(1 - p));
+    function draw() {
+      const n = +$('#imp-n').value, p = n / 10;
+      $('#imp-o').textContent = n + ' pass / ' + (10 - n) + ' fail';
+      $('#imp-dots').innerHTML = Array.from({ length: 10 }, (_, i) => `<span class="${i < n ? 'b' : 'a'}"></span>`).join('');
+      const g = gini(p), e = ent(p);
+      $('#imp-stat').innerHTML = stat([['Gini', f2(g), g === 0 ? 'hot' : ''], ['Entropy (bits)', f2(e)], ['Verdict', g === 0 ? 'Pure ✔' : g >= 0.49 ? 'Maximally mixed' : 'Mixed']]);
+      const pts = Array.from({ length: 101 }, (_, i) => i / 100);
+      $('#imp-chart').innerHTML = chart({ w: 420, h: 290, xr: [0, 1], yr: [0, 1.05], yt: [0, 0.25, 0.5, 0.75, 1], xl: 'share of students who pass (p)', yl: 'impurity' }, (sx, sy) =>
+        line(pts.map(x => [x, gini(x)]), sx, sy, 'var(--accent)', 2.5) + line(pts.map(x => [x, ent(x)]), sx, sy, 'var(--c1)', 2.5, '6 4') +
+        `<circle cx="${sx(p)}" cy="${sy(g)}" r="6" style="fill:var(--accent);stroke:var(--card);stroke-width:2"/><circle cx="${sx(p)}" cy="${sy(e)}" r="6" style="fill:var(--c1);stroke:var(--card);stroke-width:2"/>` +
+        `<text x="${sx(0.04)}" y="${sy(0.36)}" style="fill:var(--accent);font-weight:700">Gini</text><text x="${sx(0.04)}" y="${sy(0.8)}" style="fill:var(--c1);font-weight:700">Entropy</text>`);
+    }
+    $('#imp-n').addEventListener('input', draw); draw();
+  });
+
+  // =====================================================================
+  // PART 2b: split explorer
+  // =====================================================================
+  safe('splitexplorer', () => {
+    const S = { f: 0, thr: 5 };
+    const ranges = [[0, 10], [3, 10]];
+    const gSplit = (f, t) => {
+      const cl = [0, 0], cr = [0, 0];
+      ST.Xtr.forEach((x, i) => (x[f] <= t ? cl : cr)[ST.ytr[i]]++);
+      const nl = cl[0] + cl[1], nr = cr[0] + cr[1], n = nl + nr, par = [cl[0] + cr[0], cl[1] + cr[1]];
+      const gp = ML.impurity(par, 'gini'), gl = ML.impurity(cl, 'gini'), gr = ML.impurity(cr, 'gini');
+      const w = n ? (nl * gl + nr * gr) / n : 0;
+      return { cl, cr, nl, nr, n, gp, gl, gr, w, gain: gp - w };
+    };
+    const curve = f => { const [a, b] = ranges[f], pts = []; for (let t = a; t <= b + 1e-9; t += (b - a) / 140) pts.push([t, gSplit(f, t).gain]); return pts; };
+    const bestOf = f => { const b = ML.bestClassSplit(ST.Xtr, ST.ytr, idxTr, [ST.ytr.filter(v => !v).length, ST.ytr.filter(v => v).length], gSplit(f, -1e9).gp, { minLeaf: 1, criterion: 'gini' }, [f]); return b; };
+    const best = [bestOf(0), bestOf(1)];
+    const gb = best[0].gain >= best[1].gain ? best[0] : best[1];
+    function setFeat(f) {
+      S.f = f; const sl = $('#se-thr'); sl.min = ranges[f][0]; sl.max = ranges[f][1];
+      S.thr = Math.min(Math.max(S.thr, ranges[f][0] + 0.05), ranges[f][1] - 0.05); sl.value = S.thr;
+      $$('#se-feat button').forEach((b, i) => b.classList.toggle('on', i === f));
+    }
+    function draw() {
+      S.thr = +$('#se-thr').value; $('#se-o').textContent = f2(S.thr) + ' ' + (S.f ? 'h sleep' : 'h studied');
+      const r = gSplit(S.f, S.thr);
+      $('#se-scatter').innerHTML = scatterSVG({ X: ST.Xtr, y: ST.ytr, xr: XR, yr: YR, xl: FN[0], yl: FN[1], line: { f: S.f, t: S.thr }, w: 440, h: 340 });
+      const cv = curve(S.f);
+      $('#se-gain').innerHTML = chart({ w: 440, h: 340, xr: ranges[S.f], yr: [0, 0.4], yt: [0, 0.1, 0.2, 0.3, 0.4], xl: 'threshold on ' + FN[S.f].toLowerCase(), yl: 'information gain' }, (sx, sy) =>
+        line(cv, sx, sy, 'var(--accent)', 2.4) +
+        `<line x1="${sx(best[S.f].t)}" x2="${sx(best[S.f].t)}" y1="${sy(0)}" y2="${sy(best[S.f].gain)}" style="stroke:var(--good);stroke-width:2;stroke-dasharray:4 3"/><circle cx="${sx(best[S.f].t)}" cy="${sy(best[S.f].gain)}" r="5" style="fill:var(--good)"/>` +
+        `<circle cx="${sx(S.thr)}" cy="${sy(Math.min(r.gain, 0.4))}" r="7" style="fill:var(--accent);stroke:var(--card);stroke-width:2.5"/><text x="${sx(best[S.f].t) + 8}" y="${sy(best[S.f].gain) - 6}" style="fill:var(--good);font-weight:700">best (${f2(best[S.f].gain)})</text>`);
+      const ratio = best[S.f].gain > 0 ? r.gain / best[S.f].gain : 0;
+      $('#se-out').innerHTML = `<div class="grid3" style="margin-top:12px">
+        <div class="card"><h4>Left group (≤ ${f2(S.thr)})</h4><p><b>${r.nl}</b> students: ${r.cl[1]} pass ■, ${r.cl[0]} fail ●<br>Gini = <b>${f2(r.gl)}</b></p></div>
+        <div class="card"><h4>Right group (&gt; ${f2(S.thr)})</h4><p><b>${r.nr}</b> students: ${r.cr[1]} pass ■, ${r.cr[0]} fail ●<br>Gini = <b>${f2(r.gr)}</b></p></div>
+        <div class="card" style="border-color:var(--accent)"><h4>Score of this split</h4><p>Parent Gini ${f2(r.gp)} − weighted children ${f2(r.w)}<br><b>Gain = ${f3(r.gain)}</b> <span class="pill ${ratio > 0.97 ? 'g' : 'b'}">${ratio > 0.97 ? 'best possible on this feature!' : Math.round(ratio * 100) + '% of this feature’s best'}</span></p></div></div>
+        <p style="font-size:.92rem;color:var(--muted);margin-top:8px">Best split overall: <b>${FN[gb.f]} ≤ ${f2(gb.t)}</b> (gain ${f3(gb.gain)}). Best on the other feature: ${f3(best[1 - S.f].gain)}. That is why the tree’s root question would be about <b>${FN[gb.f].toLowerCase()}</b>.</p>`;
+    }
+    $('#se-feat').innerHTML = FN.map((n, i) => `<button data-f="${i}">${n}</button>`).join('');
+    $$('#se-feat button').forEach(b => b.addEventListener('click', () => { setFeat(+b.dataset.f); draw(); }));
+    $('#se-thr').addEventListener('input', draw);
+    $('#se-best').addEventListener('click', () => { setFeat(gb.f); S.thr = gb.t; $('#se-thr').value = gb.t; draw(); });
+    setFeat(0); draw();
+  });
+
+  // =====================================================================
+  // PART 2c: grow the tree
+  // =====================================================================
+  safe('growtree', () => {
+    const draw = () => {
+      const d = +$('#gt-depth').value, lf = +$('#gt-leaf').value;
+      const t = toyTree(d, lf);
+      $('#gt-regions').innerHTML = scatterSVG({ X: ST.Xtr, y: ST.ytr, Xte: ST.Xte, yte: ST.yte, tree: t, xr: XR, yr: YR, xl: FN[0], yl: FN[1], w: 440, h: 340 });
+      $('#gt-tree').innerHTML = treeSVG(t, { boxW: 150, nLines: 2, lines: toyNodeLines, fill: toyFill, maxShow: 6, edge: ['≤', '>'] });
+      const atr = accOf(t, ST.Xtr, ST.ytr), ate = accOf(t, ST.Xte, ST.yte);
+      $('#gt-stat').innerHTML = stat([['Depth actually used', ML.treeDepth(t)], ['Leaves (boxes)', ML.treeLeaves(t)], ['Train accuracy', pct(atr)], ['Test accuracy', pct(ate), 'hot']]);
+    };
+    range('#gt-depth', '#gt-do', null, draw); range('#gt-leaf', '#gt-lo', null, draw); draw();
+  });
+
+  // =====================================================================
+  // PART 3: evaluation
+  // =====================================================================
+  safe('evaluation', () => {
+    const curve = [];
+    for (let d = 1; d <= 10; d++) { const t = toyTree(d, 1); curve.push([d, accOf(t, ST.Xtr, ST.ytr), accOf(t, ST.Xte, ST.yte)]); }
+    const bestTest = Math.max(...curve.map(c => c[2]));
+    const draw = () => {
+      const d = +$('#ev-depth').value, t = toyTree(d, 1), c = curve[d - 1];
+      $('#ev-o').textContent = d;
+      $('#ev-curve').innerHTML = chart({ w: 440, h: 320, xr: [1, 10], yr: [0.5, 1.02], xt: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], yt: [0.5, 0.6, 0.7, 0.8, 0.9, 1], yf: v => Math.round(v * 100) + '%', xl: 'max depth', yl: 'accuracy' }, (sx, sy) =>
+        line(curve.map(r => [r[0], r[1]]), sx, sy, 'var(--c0)', 2.6) + line(curve.map(r => [r[0], r[2]]), sx, sy, 'var(--c1)', 2.6) +
+        `<line x1="${sx(d)}" x2="${sx(d)}" y1="${sy(0.5)}" y2="${sy(1.02)}" style="stroke:var(--accent);stroke-width:1.6;stroke-dasharray:4 3"/>` +
+        `<circle cx="${sx(d)}" cy="${sy(c[1])}" r="6" style="fill:var(--c0);stroke:var(--card);stroke-width:2"/><circle cx="${sx(d)}" cy="${sy(c[2])}" r="6" style="fill:var(--c1);stroke:var(--card);stroke-width:2"/>`);
+      const probs = ST.Xte.map(x => ML.treeProba(t, x, 1));
+      const cm = ML.confusion(probs, ST.yte, 0.5), sc = ML.scores(cm);
+      $('#ev-cm').innerHTML = cmHTML(cm, 'Pass', 'Fail');
+      const gap = c[1] - c[2];
+      let verdict = 'Reasonable';
+      if (c[1] < 0.8) verdict = 'Underfitting?'; else if (gap >= 0.15) verdict = 'Overfitting!'; else if (c[2] >= bestTest - 0.001) verdict = 'Sweet spot ✔';
+      $('#ev-stat').innerHTML = stat([['Train accuracy', pct(c[1])], ['Test accuracy', pct(c[2]), 'hot'], ['Gap (train − test)', (gap * 100).toFixed(1) + ' pts'], ['Precision', pct(sc.prec)], ['Recall', pct(sc.rec)], ['Verdict', verdict]]);
+    };
+    $('#ev-depth').addEventListener('input', draw); draw();
+    // fold demo
+    let fold = 0;
+    const drawFold = () => {
+      $('#fold-box').innerHTML = Array.from({ length: 5 }, (_, i) => `<div class="${i === fold ? 'val' : ''}">Fold ${i + 1}<br><small>${i === fold ? 'validate' : 'train'}</small></div>`).join('');
+      $('#fold-txt').textContent = `Round ${fold + 1} of 5: train on the 4 blue folds, score on the orange fold. After 5 rounds, average the 5 scores.`;
+    };
+    $('#fold-btn').addEventListener('click', () => { fold = (fold + 1) % 5; drawFold(); }); drawFold();
+  });
+
+  // =====================================================================
+  // PART 4: instability lab
+  // =====================================================================
+  safe('shake', () => {
+    const sets = {
+      rule: { name: 'Threshold rule', X: ST.Xtr, y: ST.ytr },
+      diag: { name: 'Diagonal boundary', ...(() => { const d = ML.makeStudents(11, 'diagonal', 48, 0.05); return { X: d.X, y: d.y }; })() }
+    };
+    let kind = 'rule', seed = 1;
+    const draw = () => {
+      const S = sets[kind], n = S.X.length, plots = [], roots = [];
+      for (let k = 0; k < 4; k++) {
+        let idx;
+        if (k === 0) idx = ML.range(n);
+        else { const r = ML.rng(seed * 97 + k * 13); idx = Array.from({ length: n }, () => Math.floor(r() * n)); }
+        const t = ML.buildClassTree(S.X, S.y, idx, { maxDepth: 3, minLeaf: 1, criterion: 'gini', K: 2 });
+        roots.push(t.leaf ? '—' : `${FN[t.f].toLowerCase()} ≤ ${f2(t.t)}`);
+        plots.push(`<div class="plot"><h4>${k === 0 ? 'Original data' : 'Resample ' + k}</h4>${scatterSVG({ X: S.X, y: S.y, tree: t, xr: XR, yr: YR, xl: FN[0], yl: FN[1], w: 360, h: 290 })}</div>`);
+      }
+      $('#sh-plots').innerHTML = plots.join('');
+      const agree = new Set(roots.map(r => r.split(' ≤')[0])).size === 1;
+      $('#sh-note').innerHTML = `<span class="tag">What to notice</span><p>Root questions chosen: <b>${roots.join('</b> · <b>')}</b>. ${agree ? 'The same feature is chosen, but the threshold and the lower splits still move around.' : 'Even the <b>feature</b> at the root changed!'} ${kind === 'diag' ? 'On a diagonal boundary every tree approximates the line with a different staircase of rectangles.' : 'The decision regions change shape every time; this wobble is the <b>variance</b> that ensembles remove.'}</p>`;
+    };
+    $('#sh-data').innerHTML = Object.keys(sets).map(k => `<button data-k="${k}" class="${k === kind ? 'on' : ''}">${sets[k].name}</button>`).join('');
+    $$('#sh-data button').forEach(b => b.addEventListener('click', () => { kind = b.dataset.k; $$('#sh-data button').forEach(x => x.classList.toggle('on', x === b)); draw(); }));
+    $('#sh-btn').addEventListener('click', () => { seed++; draw(); });
+    draw();
+  });
+
+  // expose helpers to part 2
+  window.__ui = { D, $, $$, esc, f2, f3, pct, fmtNum, throttle, range, safe, scale, niceTicks, axes, chart, path, line, marker, stat, barsHTML, cmHTML, treeSVG, raf };
+})();
+
+</script>
+<script>
+'use strict';
+/* =====================================================================
+   UI PART 2: gradient boosting toy, XGBoost gain explorer, real-data lab, quiz
+   ===================================================================== */
+(function () {
+  const U = window.__ui, D = U.D;
+  const { $, $$, esc, f2, f3, pct, fmtNum, throttle, range, safe, chart, line, marker, stat, barsHTML, cmHTML, treeSVG } = U;
+  const nf = D.features.length;
+
+  // =====================================================================
+  // PART 6: gradient boosting on a noisy curve
+  // =====================================================================
+  safe('gb', () => {
+    const tr = ML.makeCurve(175, 30, 0.4), te = ML.makeCurve(1175, 60, 0.4);
+    const truth = x => 1.5 * Math.sin(1.3 * x) + 0.3 * x;
+    const XR = [-0.6, 6.6], allY = tr.y.concat(te.y);
+    const YR = [Math.floor(Math.min(...allY, -1.7) * 2) / 2 - 0.2, Math.ceil(Math.max(...allY, 2.4) * 2) / 2 + 0.2];
+    const R = 80, S = { model: null, eta: 0.3, depth: 2, sel: 0 };
+    let nearest = 0; tr.X.forEach((x, i) => { if (Math.abs(x[0] - 2.2) < Math.abs(tr.X[nearest][0] - 2.2)) nearest = i; }); S.sel = nearest;
+    let timer = null;
+    const train = () => {
+      S.eta = +$('#gb-eta').value; S.depth = +$('#gb-d').value;
+      S.model = ML.boost(tr.X, tr.y, te.X, te.y, { loss: 'squared', rounds: R, eta: S.eta, maxDepth: S.depth, lambda: 0, gamma: 0, mcw: 1, subsample: 1, seed: 1 });
+      const rm = [], rt = [];
+      for (let r = 0; r <= R; r++) { rm.push([r, ML.rmse(S.model.stagedTr[r], tr.y)]); rt.push([r, ML.rmse(S.model.stagedTe[r], te.y)]); }
+      S.rTr = rm; S.rTe = rt;
+    };
+    const draw = () => {
+      const k = +$('#gb-k').value, M = S.model;
+      $('#gb-ko').textContent = k;
+      const grid = []; for (let x = XR[0]; x <= XR[1] + 1e-9; x += (XR[1] - XR[0]) / 260) grid.push(x);
+      const cur = grid.map(x => [x, ML.boostPredict(M, [x], k)]);
+      const nxt = k < R ? grid.map(x => [x, ML.boostPredict(M, [x], k) + S.eta * ML.predGH(M.trees[k], [x])]) : null;
+      $('#gb-main').innerHTML = chart({ w: 520, h: 340, xr: XR, yr: YR, xt: [0, 1, 2, 3, 4, 5, 6], xl: 'x (the single feature)', yl: 'target y', label: 'boosting fit' }, (sx, sy) => {
+        let s = `<rect x="${sx(XR[0])}" y="${sy(YR[1])}" width="${sx(0) - sx(XR[0])}" height="${sy(YR[0]) - sy(YR[1])}" style="fill:var(--soft);opacity:.8"/><rect x="${sx(6)}" y="${sy(YR[1])}" width="${sx(XR[1]) - sx(6)}" height="${sy(YR[0]) - sy(YR[1])}" style="fill:var(--soft);opacity:.8"/>`;
+        s += line(grid.map(x => [x, truth(x)]), sx, sy, 'var(--muted)', 2, '2 4', 0.5);
+        tr.X.forEach((x, i) => { s += `<line x1="${sx(x[0])}" x2="${sx(x[0])}" y1="${sy(tr.y[i])}" y2="${sy(M.stagedTr[k][i])}" style="stroke:var(--muted);stroke-width:1.4;opacity:.55"/>`; });
+        if (nxt) s += line(nxt, sx, sy, 'var(--accent)', 2.2, '6 4');
+        s += line(cur, sx, sy, 'var(--ink)', 2.8);
+        te.X.forEach((x, i) => { s += marker(1, sx(x[0]), sy(te.y[i]), 3.2, true); });
+        tr.X.forEach((x, i) => { s += marker(0, sx(x[0]), sy(tr.y[i]), 5, false, `data-i="${i}"`); });
+        const sp = tr.X[S.sel];
+        s += `<circle cx="${sx(sp[0])}" cy="${sy(tr.y[S.sel])}" r="9.5" style="fill:none;stroke:var(--accent);stroke-width:2.5"/>`;
+        return s;
+      });
+      const ry = Math.ceil(Math.max(...S.rTr.map(p => p[1]), ...S.rTe.map(p => p[1])) * 2) / 2;
+      $('#gb-rmse').innerHTML = chart({ w: 440, h: 340, xr: [0, R], yr: [0, ry], xl: 'number of trees', yl: 'RMSE (lower is better)', xt: [0, 20, 40, 60, 80], label: 'error curves' }, (sx, sy) =>
+        line(S.rTr, sx, sy, 'var(--c0)', 2.6) + line(S.rTe, sx, sy, 'var(--c1)', 2.6) +
+        `<line x1="${sx(k)}" x2="${sx(k)}" y1="${sy(0)}" y2="${sy(ry)}" style="stroke:var(--accent);stroke-width:1.6;stroke-dasharray:4 3"/>` +
+        `<line x1="${sx(0)}" x2="${sx(R)}" y1="${sy(0.4)}" y2="${sy(0.4)}" style="stroke:var(--muted);stroke-width:1.2;stroke-dasharray:2 4"/><text x="${sx(R) - 4}" y="${sy(0.4) - 5}" text-anchor="end">noise level ≈ 0.4</text>` +
+        `<circle cx="${sx(k)}" cy="${sy(S.rTr[k][1])}" r="5.5" style="fill:var(--c0);stroke:var(--card);stroke-width:2"/><circle cx="${sx(k)}" cy="${sy(S.rTe[k][1])}" r="5.5" style="fill:var(--c1);stroke:var(--card);stroke-width:2"/>`);
+      let bi = 0; S.rTe.forEach((p, i) => { if (p[1] < S.rTe[bi][1]) bi = i; });
+      $('#gb-stat').innerHTML = stat([['Trees used', k], ['Train RMSE', f2(S.rTr[k][1])], ['Test RMSE', f2(S.rTe[k][1]), 'hot'], ['Best test RMSE', f2(S.rTe[bi][1]) + ' @ ' + bi + ' trees'], ['Status', k === 0 ? 'Just the average' : (k > bi + 3 && S.rTe[k][1] > S.rTe[bi][1] + 0.03 ? 'Over-fitting ⚠' : (S.rTe[k][1] > S.rTe[bi][1] + 0.08 ? 'Under-fitting' : 'Looking good ✔'))]]);
+      // trace table
+      const i = S.sel, x = tr.X[i][0], y = tr.y[i], K = Math.min(k, 6);
+      let rows = `<tr><td>start</td><td colspan="4">Average of all training targets</td><td class="num"><b>${f2(M.F0)}</b></td></tr>`;
+      for (let m = 1; m <= K; m++) {
+        const before = M.stagedTr[m - 1][i], res = y - before, t = ML.predGH(M.trees[m - 1], [x]);
+        rows += `<tr><td>tree ${m}</td><td class="num">${f2(before)}</td><td class="num">${res >= 0 ? '+' : ''}${f2(res)}</td><td class="num">${f2(t)}</td><td class="num">${f2(S.eta)} × ${f2(t)} = ${f2(S.eta * t)}</td><td class="num"><b>${f2(M.stagedTr[m][i])}</b></td></tr>`;
+      }
+      $('#gb-trace').innerHTML = `<p style="margin:4px 0 8px">Selected training point: <b>x = ${f2(x)}</b>, true target <b>y = ${f2(y)}</b> (click another dot above to change). ${k === 0 ? 'Move the “trees” slider to 1 or more to see updates.' : ''}</p>
+        <table><tr><th>Step</th><th class="num">Prediction before</th><th class="num">Residual (y − before)</th><th class="num">What the tree says</th><th class="num">η × tree (the step taken)</th><th class="num">Prediction after</th></tr>${rows}</table>
+        <p style="font-size:.88rem;color:var(--muted);margin-top:6px">Each tree’s output is the <i>average residual</i> of the points sharing its leaf. Watch the prediction creep toward y.</p>`;
+    };
+    $('#gb-main').addEventListener('click', e => { const t = e.target.closest('[data-i]'); if (t) { S.sel = +t.getAttribute('data-i'); draw(); } });
+    const retrain = () => { train(); draw(); };
+    range('#gb-k', null, null, () => { draw(); });
+    range('#gb-eta', '#gb-eo', v => v.toFixed(2), retrain); range('#gb-d', '#gb-do', null, retrain);
+    $('#gb-play').addEventListener('click', () => {
+      const b = $('#gb-play');
+      if (timer) { clearInterval(timer); timer = null; b.textContent = '▶ Play'; return; }
+      if (+$('#gb-k').value >= R) $('#gb-k').value = 0;
+      b.textContent = '⏸ Pause';
+      timer = setInterval(() => { const el = $('#gb-k'); if (+el.value >= R) { clearInterval(timer); timer = null; b.textContent = '▶ Play'; return; } el.value = +el.value + 1; draw(); }, 230);
+    });
+    const PRE = { under: [0.05, 1, 10], good: [0.3, 2, 12], over: [1, 3, 40] };
+    $$('[data-pre]').forEach(b => b.addEventListener('click', () => {
+      const p = PRE[b.dataset.pre];
+      $('#gb-eta').value = p[0]; $('#gb-d').value = p[1]; $('#gb-k').value = p[2];
+      $('#gb-eo').textContent = p[0].toFixed(2); $('#gb-do').textContent = p[1];
+      retrain();
+    }));
+    train(); draw();
+  });
+
+  // =====================================================================
+  // PART 7: XGBoost split-gain explorer
+  // =====================================================================
+  safe('xgb', () => {
+    const tr = ML.makeCurve(175, 30, 0.4), n = tr.X.length;
+    const order = ML.range(n).sort((a, b) => tr.X[a][0] - tr.X[b][0]);
+    const xs = order.map(i => tr.X[i][0]), ys = order.map(i => tr.y[i]);
+    const F0 = ML.mean(ys), g = ys.map(y => F0 - y), G = g.reduce((a, b) => a + b, 0), H = n;
+    let sel = null;
+    const cands = (lam, gam) => {
+      const out = []; let GL = 0;
+      for (let k = 0; k < n - 1; k++) {
+        GL += g[k];
+        const HL = k + 1, gain = ML.ghGain(GL, HL, G - GL, H - HL, lam);
+        out.push({ k, t: (xs[k] + xs[k + 1]) / 2, GL, HL, gain, net: gain - gam });
+      }
+      return out;
+    };
+    const draw = () => {
+      const lam = +$('#xg-l').value, gam = +$('#xg-g').value;
+      $('#xg-lo').textContent = lam.toFixed(1); $('#xg-go').textContent = gam.toFixed(1);
+      const C = cands(lam, gam);
+      let bi = 0; C.forEach((c, i) => { if (c.net > C[bi].net) bi = i; });
+      const ci = sel == null ? bi : sel, c = C[ci];
+      const res = ys.map(y => y - F0), rmin = Math.min(...res), rmax = Math.max(...res);
+      const GR = G - c.GL, HR = H - c.HL;
+      const wL = ML.leafWeight(c.GL, c.HL, lam), wR = ML.leafWeight(GR, HR, lam), wL0 = ML.leafWeight(c.GL, c.HL, 0), wR0 = ML.leafWeight(GR, HR, 0);
+      const keep = c.net > 0;
+      $('#xg-scatter').innerHTML = chart({ w: 440, h: 320, xr: [0, 6], yr: [Math.floor(rmin) - 0.3, Math.ceil(rmax) + 0.3], xl: 'x', yl: 'residual = y − average', xt: [0, 1, 2, 3, 4, 5, 6] }, (sx, sy) => {
+        let s = `<line x1="${sx(c.t)}" x2="${sx(c.t)}" y1="${sy(Math.floor(rmin) - 0.3)}" y2="${sy(Math.ceil(rmax) + 0.3)}" style="stroke:var(--accent);stroke-width:2.5;stroke-dasharray:6 3"/>`;
+        s += `<line x1="${sx(0)}" x2="${sx(c.t)}" y1="${sy(wL0)}" y2="${sy(wL0)}" style="stroke:var(--muted);stroke-width:2;stroke-dasharray:3 3"/><line x1="${sx(c.t)}" x2="${sx(6)}" y1="${sy(wR0)}" y2="${sy(wR0)}" style="stroke:var(--muted);stroke-width:2;stroke-dasharray:3 3"/>`;
+        s += `<line x1="${sx(0)}" x2="${sx(c.t)}" y1="${sy(wL)}" y2="${sy(wL)}" style="stroke:var(--accent);stroke-width:4"/><line x1="${sx(c.t)}" x2="${sx(6)}" y1="${sy(wR)}" y2="${sy(wR)}" style="stroke:var(--accent);stroke-width:4"/>`;
+        xs.forEach((x, i) => { s += marker(0, sx(x), sy(res[i]), 4.3, false); });
+        return s;
+      });
+      const nets = C.map(q => q.net), ymin = Math.min(0, ...nets), ymax = Math.max(0.5, ...nets);
+      $('#xg-gain').innerHTML = chart({ w: 440, h: 320, xr: [0, 6], yr: [ymin - 0.1 * (ymax - ymin), ymax * 1.12], xl: 'candidate threshold on x', yl: 'gain − γ', xt: [0, 1, 2, 3, 4, 5, 6], yf: v => v.toFixed(v % 1 ? 1 : 0) }, (sx, sy) => {
+        let s = '';
+        C.forEach((q, i) => {
+          const w = Math.max(4, (sx(6) - sx(0)) / n * 0.7), x = sx(q.t) - w / 2, y0 = sy(0), y1 = sy(q.net);
+          s += `<rect data-k="${i}" x="${x.toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, Math.abs(y1 - y0)).toFixed(1)}" style="fill:${q.net > 0 ? 'var(--accent)' : 'var(--muted)'};opacity:${i === ci ? 1 : 0.55};${i === ci ? 'stroke:var(--ink);stroke-width:1.6' : ''}"/>`;
+        });
+        s += `<line x1="${sx(0)}" x2="${sx(6)}" y1="${sy(0)}" y2="${sy(0)}" style="stroke:var(--ink);stroke-width:1;opacity:.5"/>`;
+        s += `<g style="cursor:pointer">` + C.map((q, i) => `<rect data-k="${i}" x="${(sx(q.t) - 6).toFixed(1)}" y="${sy(ymax * 1.12)}" width="12" height="${sy(ymin - 0.1 * (ymax - ymin)) - sy(ymax * 1.12)}" style="fill:transparent"/>`).join('') + '</g>';
+        if (C[bi].net > 0) s += `<text x="${sx(C[bi].t)}" y="${sy(C[bi].net) - 6}" text-anchor="middle" style="fill:var(--good);font-weight:700">★ best</text>`;
+        else s += `<text x="${sx(3)}" y="${sy(0) - 8}" text-anchor="middle" style="fill:var(--bad);font-weight:700">every split is below 0 → pruned</text>`;
+        return s;
+      });
+      const sim = (g_, h_) => (g_ * g_) / (h_ + lam), sL = sim(c.GL, c.HL), sR = sim(GR, HR), sP = sim(G, H);
+      $('#xg-table').innerHTML = `<table><tr><th>Group</th><th class="num">Samples (H)</th><th class="num">G = Σ g</th><th class="num">G² ÷ (H+λ)</th><th class="num">Leaf value −G ÷ (H+λ)</th><th class="num">…with λ = 0</th></tr>
+        <tr><td>Left (x ≤ ${f2(c.t)})</td><td class="num">${c.HL}</td><td class="num">${f2(c.GL)}</td><td class="num">${f2(sL)}</td><td class="num"><b>${f2(wL)}</b></td><td class="num">${f2(wL0)}</td></tr>
+        <tr><td>Right (x &gt; ${f2(c.t)})</td><td class="num">${HR}</td><td class="num">${f2(GR)}</td><td class="num">${f2(sR)}</td><td class="num"><b>${f2(wR)}</b></td><td class="num">${f2(wR0)}</td></tr>
+        <tr><td>Parent (before split)</td><td class="num">${H}</td><td class="num">${f2(G)}</td><td class="num">${f2(sP)}</td><td class="num">${f2(ML.leafWeight(G, H, lam))}</td><td class="num">${f2(ML.leafWeight(G, H, 0))}</td></tr></table>
+        <p style="margin-top:10px">Gain = ½ × (${f2(sL)} + ${f2(sR)} − ${f2(sP)}) = <b>${f2(c.gain)}</b>; minus γ (${f2(gam)}) → <b>${f2(c.net)}</b> ⇒ <span class="pill ${keep ? 'g' : 'r'}">${keep ? 'KEEP this split' : 'PRUNE this split'}</span>
+        &nbsp; <span style="color:var(--muted)">Dashed grey = leaf value if λ = 0; solid = with your λ (shrunk toward 0). Here g = prediction − actual, so G is negative when residuals are positive.</span></p>`;
+    };
+    const resetAndDraw = () => { sel = null; draw(); };
+    range('#xg-l', null, null, resetAndDraw); range('#xg-g', null, null, resetAndDraw);
+    $('#xg-gain').addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (t) { sel = +t.getAttribute('data-k'); draw(); } });
+    draw();
+  });
+
+  // =====================================================================
+  // PART 8: real-data lab
+  // =====================================================================
+  safe('lab', () => {
+    const SHORT = D.features.map(s => s.replace('concave points', 'concave pts'));
+    const BASE = { radius: 'Average distance from the nucleus centre to its outline.', texture: 'Variation of grey-scale values (how “grainy” the nucleus looks).', area: 'Area of the nucleus.', smoothness: 'Local variation in radius lengths (how smooth the outline is).', concavity: 'Severity of inward (concave) dents in the outline.', 'concave points': 'Number of concave portions of the outline.' };
+    const descOf = name => { const kind = name.startsWith('mean') ? '“mean” = average over all nuclei in the image' : '“worst” = mean of the three largest values (the most extreme nuclei)'; const b = name.replace(/^(mean|worst) /, ''); return (BASE[b] || '') + ' ' + kind + '.'; };
+    const L = { seed: 1, tab: 'data', bKey: '', bModel: null, tKey: '', tModel: null, cKey: '', cCurve: null, best: 1 };
+    const N = D.X.length;
+    function resplit() {
+      const sp = ML.stratifiedSplit(D.y, 0.8, L.seed);
+      L.Xtr = sp.tr.map(i => D.X[i]); L.ytr = sp.tr.map(i => D.y[i]); L.Xte = sp.te.map(i => D.X[i]); L.yte = sp.te.map(i => D.y[i]);
+      L.tKey = L.bKey = L.cKey = '';
+      $('#lab-seed').textContent = 'split #' + L.seed;
+      $('#lab-info').textContent = `Train: ${L.Xtr.length} patients · Test: ${L.Xte.length} patients (stratified 80/20; the test set is never used for fitting)`;
+    }
+    const tP = () => ({ depth: +$('#t-depth').value, leaf: +$('#t-leaf').value, crit: $('#t-crit').value });
+    const bP = () => ({ n: +$('#b-n').value, eta: +$('#b-eta').value, d: +$('#b-d').value, l: +$('#b-l').value, g: +$('#b-g').value, m: +$('#b-m').value, s: +$('#b-s').value });
+    const buildTree = (p, Xtr, ytr) => ML.buildClassTree(Xtr, ytr, ML.range(Xtr.length), { maxDepth: p.depth, minLeaf: p.leaf, criterion: p.crit, K: 2 });
+    const buildBoost = (p, sp) => ML.boost(sp.Xtr, sp.ytr, sp.Xte, sp.yte, { loss: 'logistic', rounds: p.n, eta: p.eta, maxDepth: p.d, lambda: p.l, gamma: p.g, mcw: p.m, subsample: p.s, seed: 1 });
+    const cur = () => ({ Xtr: L.Xtr, ytr: L.ytr, Xte: L.Xte, yte: L.yte });
+    function getTree() { const p = tP(), k = JSON.stringify(p); if (k !== L.tKey) { L.tModel = buildTree(p, L.Xtr, L.ytr); L.tKey = k; } return L.tModel; }
+    function getBoost() { const p = bP(), k = JSON.stringify(p); if (k !== L.bKey) { const t0 = performance.now(); L.bModel = buildBoost(p, cur()); L.bMs = performance.now() - t0; L.bKey = k; } return L.bModel; }
+    const treeProbs = (t, X) => X.map(x => ML.treeProba(t, x, 1));
+    const sigm = F => Array.from(F, ML.sigmoid);
+    const accF = (F, y) => { let c = 0; for (let i = 0; i < y.length; i++) if ((F[i] >= 0 ? 1 : 0) === y[i]) c++; return c / y.length; };
+
+    // ---- data tab ----
+    function renderData() {
+      const f = +$('#d-feat').value, name = D.features[f];
+      const vals = D.X.map(r => r[f]), mn = Math.min(...vals), mx = Math.max(...vals), B = 24, bw = (mx - mn) / B;
+      const c0 = new Array(B).fill(0), c1 = new Array(B).fill(0);
+      D.X.forEach((r, i) => { const b = Math.min(B - 1, Math.floor((r[f] - mn) / bw)); (D.y[i] ? c1 : c0)[b]++; });
+      const n0 = D.y.filter(v => !v).length, n1 = N - n0;
+      const sh0 = c0.map(v => v / n0), sh1 = c1.map(v => v / n1), top = Math.max(...sh0, ...sh1) * 1.1;
+      const idx = ML.range(L.Xtr.length), cnt = [L.ytr.filter(v => !v).length, L.ytr.filter(v => v).length];
+      const bs = ML.bestClassSplit(L.Xtr, L.ytr, idx, cnt, ML.impurity(cnt, 'gini'), { minLeaf: 1, criterion: 'gini' }, [f]);
+      $('#d-hist').innerHTML = chart({ w: 470, h: 320, xr: [mn, mx], yr: [0, top], xl: name, yl: 'share of each class', yf: v => Math.round(v * 100) + '%', xf: v => +v.toPrecision(3) }, (sx, sy) => {
+        let s = '';
+        for (let b = 0; b < B; b++) {
+          const x = sx(mn + b * bw), w = sx(mn + (b + 1) * bw) - x - 1;
+          s += `<rect x="${x.toFixed(1)}" y="${sy(sh0[b]).toFixed(1)}" width="${w.toFixed(1)}" height="${(sy(0) - sy(sh0[b])).toFixed(1)}" style="fill:var(--c0);opacity:.6"/>`;
+          s += `<rect x="${x.toFixed(1)}" y="${sy(sh1[b]).toFixed(1)}" width="${w.toFixed(1)}" height="${(sy(0) - sy(sh1[b])).toFixed(1)}" style="fill:var(--c1);opacity:.6"/>`;
+        }
+        if (bs) s += `<line x1="${sx(bs.t)}" x2="${sx(bs.t)}" y1="${sy(0)}" y2="${sy(top)}" style="stroke:var(--ink);stroke-width:2.2;stroke-dasharray:6 4"/><text x="${sx(bs.t) + 5}" y="${sy(top) + 14}" style="fill:var(--ink);font-weight:700">best split</text>`;
+        return s;
+      });
+      let extra = '';
+      if (bs) {
+        let l = [0, 0], r = [0, 0]; L.Xtr.forEach((x, i) => (x[f] <= bs.t ? l : r)[L.ytr[i]]++);
+        extra = ` <b>Best single split on the training data:</b> ${esc(name)} ≤ ${fmtNum(bs.t)} → left side is ${(l[1] / (l[0] + l[1]) * 100).toFixed(0)}% malignant, right side is ${(r[1] / (r[0] + r[1]) * 100).toFixed(0)}% malignant.`;
+      }
+      $('#d-desc').innerHTML = esc(descOf(name)) + extra;
+      const head = '<tr>' + SHORT.map(s => `<th class="num" style="font-size:.76rem">${esc(s)}</th>`).join('') + '<th>diagnosis</th></tr>';
+      const rows = D.X.slice(0, 8).map((r, i) => '<tr>' + r.map(v => `<td class="num" style="font-size:.82rem">${+v.toPrecision(4)}</td>`).join('') + `<td><span class="pill ${D.y[i] ? 'c1' : 'c0'}">${D.y[i] ? 'malignant' : 'benign'}</span></td></tr>`).join('');
+      $('#d-table').innerHTML = `<table>${head}${rows}</table><p style="font-size:.85rem;color:var(--muted);margin-top:6px">${N} patients · ${n1} malignant (${(n1 / N * 100).toFixed(0)}%) · ${n0} benign · 10 features shown</p>`;
+    }
+
+    // ---- tree tab ----
+    function renderTree() {
+      const p = tP(); $('#t-do').textContent = p.depth; $('#t-lo').textContent = p.leaf;
+      const t = getTree();
+      const ptr = treeProbs(t, L.Xtr), pte = treeProbs(t, L.Xte);
+      const s1 = ML.scores(ML.confusion(ptr, L.ytr, 0.5)), cm = ML.confusion(pte, L.yte, 0.5), s2 = ML.scores(cm);
+      $('#t-stat').innerHTML = stat([['Train accuracy', pct(s1.acc)], ['Test accuracy', pct(s2.acc), 'hot'], ['Test precision', pct(s2.prec)], ['Test recall', pct(s2.rec)], ['Test F1', f2(s2.f1)], ['Depth · leaves', ML.treeDepth(t) + ' · ' + ML.treeLeaves(t)]]);
+      const ck = p.leaf + '|' + p.crit + '|' + L.seed;
+      if (ck !== L.cKey) {
+        L.cCurve = [];
+        for (let d = 1; d <= 12; d++) { const tt = buildTree({ depth: d, leaf: p.leaf, crit: p.crit }, L.Xtr, L.ytr); L.cCurve.push([d, accF(Float64Array.from(L.Xtr, x => ML.treeProba(tt, x, 1) - 0.5), L.ytr), accF(Float64Array.from(L.Xte, x => ML.treeProba(tt, x, 1) - 0.5), L.yte)]); }
+        L.cKey = ck;
+      }
+      const cv = L.cCurve;
+      $('#t-curve').innerHTML = chart({ w: 450, h: 300, xr: [1, 12], yr: [0.8, 1.01], xt: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], yt: [0.8, 0.85, 0.9, 0.95, 1], yf: v => Math.round(v * 100) + '%', xl: 'max depth', yl: 'accuracy' }, (sx, sy) =>
+        line(cv.map(r => [r[0], r[1]]), sx, sy, 'var(--c0)', 2.6) + line(cv.map(r => [r[0], r[2]]), sx, sy, 'var(--c1)', 2.6) +
+        `<line x1="${sx(p.depth)}" x2="${sx(p.depth)}" y1="${sy(0.8)}" y2="${sy(1.01)}" style="stroke:var(--accent);stroke-width:1.6;stroke-dasharray:4 3"/>`);
+      $('#t-cm').innerHTML = cmHTML(cm, 'malignant', 'benign') + `<p style="font-size:.88rem;color:var(--muted);margin-top:8px">Each <b>false negative</b> is a malignant tumour the model called benign, the costly mistake in screening.</p>`;
+      $('#t-tree').innerHTML = treeSVG(t, {
+        boxW: 176, nLines: 2, maxShow: 3, edge: ['≤', '>'],
+        lines: nd => nd.leaf ? [nd.pred ? 'MALIGNANT' : 'BENIGN', `${nd.counts[0]} benign · ${nd.counts[1]} malign.`] : [`${SHORT[nd.f]} ≤ ${fmtNum(nd.t)}`, `${p.crit} ${f2(nd.impurity)} · n=${nd.n}`],
+        fill: nd => nd.leaf ? (nd.pred ? 'var(--c1s)' : 'var(--c0s)') : 'var(--card)'
+      });
+      $('#t-note').textContent = ML.treeDepth(t) > 3 ? '(top 4 levels shown; the tree is deeper, scroll sideways if needed)' : '(scroll sideways if needed)';
+      $('#t-imp').innerHTML = barsHTML(SHORT, ML.classImportance(t, nf), 6);
+    }
+
+    // ---- boosting tab ----
+    let metric = 'logloss';
+    function renderBoost() {
+      const p = bP();
+      $('#b-no').textContent = p.n; $('#b-eo').textContent = p.eta.toFixed(2); $('#b-do').textContent = p.d; $('#b-lo').textContent = p.l.toFixed(1); $('#b-go').textContent = p.g.toFixed(1); $('#b-mo').textContent = p.m.toFixed(1); $('#b-so').textContent = p.s.toFixed(2);
+      $('#b-to').textContent = (+$('#b-t').value).toFixed(2);
+      const M = getBoost(), R = p.n;
+      $('#b-time').textContent = `trained ${R} trees in ${Math.round(L.bMs)} ms`;
+      const trLL = [], teLL = [], trA = [], teA = [];
+      let bi = 1, bv = Infinity;
+      for (let r = 0; r <= R; r++) {
+        const a = ML.logloss(M.stagedTr[r], L.ytr), b = ML.logloss(M.stagedTe[r], L.yte);
+        trLL.push([r, a]); teLL.push([r, b]); trA.push([r, accF(M.stagedTr[r], L.ytr)]); teA.push([r, accF(M.stagedTe[r], L.yte)]);
+        if (r >= 1 && b < bv) { bv = b; bi = r; }
+      }
+      L.best = bi;
+      const thr = +$('#b-t').value, Fte = M.stagedTe[R], pte = sigm(Fte), cm = ML.confusion(pte, L.yte, thr), sc = ML.scores(cm), auc = ML.roc(pte, L.yte).auc;
+      $('#b-stat').innerHTML = stat([['Train accuracy', pct(trA[R][1])], ['Test accuracy @ thr', pct(sc.acc), 'hot'], ['Test precision', pct(sc.prec)], ['Test recall', pct(sc.rec)], ['Test ROC AUC', f3(auc)], ['Test log-loss', f3(teLL[R][1])], ['Best test round', bi + ' (' + f3(bv) + ')']]);
+      const T = metric === 'logloss' ? [trLL, teLL] : [trA, teA];
+      const ymax = metric === 'logloss' ? Math.ceil(Math.max(trLL[0][1], teLL[0][1]) * 10) / 10 : 1.0, ymin = metric === 'logloss' ? 0 : Math.max(0, Math.floor(Math.min(trA[0][1], teA[0][1], trA[R][1], teA[R][1]) * 20 - 1) / 20);
+      $('#b-curve').innerHTML = chart({ w: 470, h: 310, xr: [0, Math.max(R, 1)], yr: [ymin, ymax + (metric === 'logloss' ? 0.02 : 0.01)], xl: 'boosting round (number of trees)', yl: metric === 'logloss' ? 'log-loss (lower is better)' : 'accuracy @ 0.5', yf: metric === 'logloss' ? (v => v.toFixed(1)) : (v => Math.round(v * 100) + '%') }, (sx, sy) =>
+        line(T[0], sx, sy, 'var(--c0)', 2.5) + line(T[1], sx, sy, 'var(--c1)', 2.5) +
+        (metric === 'logloss' ? `<line x1="${sx(bi)}" x2="${sx(bi)}" y1="${sy(ymin)}" y2="${sy(ymax)}" style="stroke:var(--good);stroke-width:2;stroke-dasharray:5 3"/><text x="${sx(bi) + 5}" y="${sy(ymax) + 14}" style="fill:var(--good);font-weight:700">best: ${bi}</text>` : ''));
+      $('#b-cm').innerHTML = cmHTML(cm, 'malignant', 'benign');
+      $('#b-imp').innerHTML = barsHTML(SHORT, ML.ghImportance(M.trees, nf), 6);
+      const vi = $('#b-view'); vi.max = R; let v = Math.min(Math.max(+vi.value || 1, 1), R); vi.value = v;
+      const tree = M.trees[v - 1];
+      let wmax = 1e-9; (function rec(nd) { if (nd.leaf) wmax = Math.max(wmax, Math.abs(nd.w)); else { rec(nd.left); rec(nd.right); } })(tree);
+      $('#b-tree').innerHTML = treeSVG(tree, {
+        boxW: 176, nLines: 2, maxShow: 4, edge: ['≤', '>'],
+        lines: nd => nd.leaf ? [`leaf value ${nd.w >= 0 ? '+' : ''}${nd.w.toFixed(2)}`, `n=${nd.n} · ${nd.w >= 0 ? '→ malignant' : '→ benign'}`] : [`${SHORT[nd.f]} ≤ ${fmtNum(nd.t)}`, `gain ${f2(nd.gain)} · n=${nd.n}`],
+        fill: nd => nd.leaf ? `color-mix(in srgb, var(${nd.w >= 0 ? '--c1' : '--c0'}) ${Math.round(Math.min(1, Math.abs(nd.w) / wmax) * 55 + 8)}%, var(--card))` : 'var(--card)'
+      });
+    }
+
+    // ---- compare tab ----
+    function renderCmp() {
+      const t = getTree(), M = getBoost(), R = bP().n;
+      const tp = { tr: treeProbs(t, L.Xtr), te: treeProbs(t, L.Xte) };
+      const bp = { tr: sigm(M.stagedTr[R]), te: sigm(M.stagedTe[R]) };
+      const ev = (p) => ({ tr: ML.scores(ML.confusion(p.tr, L.ytr, 0.5)), te: ML.scores(ML.confusion(p.te, L.yte, 0.5)), roc: ML.roc(p.te, L.yte) });
+      const a = ev(tp), b = ev(bp);
+      const row = (n, x, y, fmt) => `<tr><td>${n}</td><td class="num">${fmt(x)}</td><td class="num">${fmt(y)}</td></tr>`;
+      $('#c-table').innerHTML = `<table><tr><th>Metric (threshold 0.5)</th><th class="num">Decision tree</th><th class="num">Boosting</th></tr>
+        ${row('Train accuracy', a.tr.acc, b.tr.acc, pct)}${row('<b>Test accuracy</b>', a.te.acc, b.te.acc, pct)}${row('Test precision', a.te.prec, b.te.prec, pct)}${row('Test recall', a.te.rec, b.te.rec, pct)}${row('Test F1', a.te.f1, b.te.f1, f3)}${row('Test ROC AUC', a.roc.auc, b.roc.auc, f3)}
+        <tr><td>Size</td><td class="num">${ML.treeLeaves(t)} leaves</td><td class="num">${R} trees</td></tr></table>
+        <p style="font-size:.88rem;color:var(--muted);margin-top:8px">Tree settings from tab ②, boosting settings from tab ③. Change them and come back.</p>`;
+      const pts = r => r.pts;
+      $('#c-roc').innerHTML = chart({ w: 440, h: 330, xr: [0, 1], yr: [0, 1], xt: [0, 0.25, 0.5, 0.75, 1], yt: [0, 0.25, 0.5, 0.75, 1], xl: 'false-alarm rate (1 − specificity)', yl: 'recall (catch rate)' }, (sx, sy) =>
+        line([[0, 0], [1, 1]], sx, sy, 'var(--muted)', 1.5, '4 4') + line(pts(a.roc), sx, sy, 'var(--c0)', 2.6) + line(pts(b.roc), sx, sy, 'var(--c1)', 2.6) +
+        `<text x="${sx(0.98)}" y="${sy(0.12)}" text-anchor="end" style="fill:var(--c0);font-weight:700">tree AUC ${f3(a.roc.auc)}</text><text x="${sx(0.98)}" y="${sy(0.04)}" text-anchor="end" style="fill:var(--c1);font-weight:700">boosting AUC ${f3(b.roc.auc)}</text>`);
+      const tpr = tP(), bpr = bP();
+      const feats = D.features.map(f => `"${f}"`).join(', ');
+      $('#c-code code').textContent =
+`from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score, roc_auc_score
+from xgboost import XGBClassifier
+
+data = load_breast_cancer(as_frame=True)
+features = [${feats}]
+X = data.data[features]
+y = (data.target == 0).astype(int)        # 1 = malignant (positive class), 0 = benign
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, stratify=y, random_state=${L.seed})
+
+# --- single decision tree ---
+tree = DecisionTreeClassifier(max_depth=${tpr.depth}, min_samples_leaf=${tpr.leaf}, criterion="${tpr.crit}", random_state=0)
+tree.fit(X_train, y_train)
+
+# --- XGBoost ---
+model = XGBClassifier(
+    n_estimators=${bpr.n}, learning_rate=${bpr.eta}, max_depth=${bpr.d},
+    reg_lambda=${bpr.l}, gamma=${bpr.g}, min_child_weight=${bpr.m}, subsample=${bpr.s},
+    eval_metric="logloss", random_state=0)
+model.fit(X_train, y_train)
+
+for name, m in [("tree", tree), ("xgboost", model)]:
+    proba = m.predict_proba(X_test)[:, 1]
+    print(name, "accuracy:", accuracy_score(y_test, proba >= 0.5),
+          "AUC:", roc_auc_score(y_test, proba))
+
+# Note: results will differ slightly from the in-browser lab (different split and
+# a simplified implementation). For early stopping use a separate validation split,
+# never the test set. Feature importances: model.feature_importances_`;
+    }
+
+    // ---- 10 random splits ----
+    let running = false;
+    $('#c-run').addEventListener('click', async () => {
+      if (running) return; running = true;
+      const tpr = tP(), bpr = bP(), rows = [];
+      $('#c-res').innerHTML = '';
+      for (let s = 101; s <= 110; s++) {
+        $('#c-prog').textContent = `running split ${s - 100} of 10…`;
+        await new Promise(r => setTimeout(r, 15));
+        const sp = ML.stratifiedSplit(D.y, 0.8, s), spd = { Xtr: sp.tr.map(i => D.X[i]), ytr: sp.tr.map(i => D.y[i]), Xte: sp.te.map(i => D.X[i]), yte: sp.te.map(i => D.y[i]) };
+        const t = buildTree(tpr, spd.Xtr, spd.ytr), tpb = treeProbs(t, spd.Xte);
+        const M = buildBoost(bpr, spd), bpb = sigm(M.stagedTe[bpr.n]);
+        rows.push({ ta: ML.scores(ML.confusion(tpb, spd.yte, 0.5)).acc, ba: ML.scores(ML.confusion(bpb, spd.yte, 0.5)).acc, tu: ML.roc(tpb, spd.yte).auc, bu: ML.roc(bpb, spd.yte).auc });
+      }
+      $('#c-prog').textContent = 'done'; running = false;
+      const col = k => rows.map(r => r[k]), ms = k => `${pct(ML.mean(col(k)))} ± ${(ML.sd(col(k)) * 100).toFixed(1)}`;
+      const wins = rows.filter(r => r.ba > r.ta).length, ties = rows.filter(r => r.ba === r.ta).length;
+      const all = col('ta').concat(col('ba')), lo = Math.min(...all) - 0.01, hi = Math.max(...all) + 0.01;
+      const strip = chart({ w: 560, h: 150, m: { l: 100, r: 14, t: 10, b: 36 }, xr: [lo, hi], yr: [0, 3], yt: [], xf: v => Math.round(v * 1000) / 10 + '%', xl: 'test accuracy on each of the 10 splits' }, (sx, sy) => {
+        let s = '';
+        [['Decision tree', 'ta', 'var(--c0)', 2], ['Boosting', 'ba', 'var(--c1)', 1]].forEach(([nm, k, c, y]) => {
+          s += `<text x="92" y="${sy(y) + 4}" text-anchor="end" style="fill:var(--ink);font-weight:650">${nm}</text>`;
+          col(k).forEach(v => { s += `<circle cx="${sx(v)}" cy="${sy(y)}" r="6" style="fill:${c};opacity:.45"/>`; });
+          const m = ML.mean(col(k)); s += `<line x1="${sx(m)}" x2="${sx(m)}" y1="${sy(y) - 16}" y2="${sy(y) + 16}" style="stroke:${c};stroke-width:3.5"/>`;
+        });
+        return s;
+      });
+      $('#c-res').innerHTML = `<div class="stat" style="margin-top:12px">${stat([['Tree: test accuracy', ms('ta')], ['Boosting: test accuracy', ms('ba'), 'hot'], ['Tree: ROC AUC', f3(ML.mean(col('tu')))], ['Boosting: ROC AUC', f3(ML.mean(col('bu')))], ['Boosting better on', wins + ' / 10 splits' + (ties ? ' (' + ties + ' ties)' : '')]])}</div>${strip}
+        <p style="font-size:.92rem;color:var(--muted)">Big dots = one split each; the thick bar is the mean. The spread between splits is the “luck” in any single train/test split, so trust averages, not one number.</p>`;
+    });
+
+    // ---- wiring ----
+    function renderActive() {
+      if (L.tab === 'data') renderData(); else if (L.tab === 'tree') renderTree(); else if (L.tab === 'boost') renderBoost(); else renderCmp();
+    }
+    $('#d-feat').innerHTML = D.features.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join('');
+    $('#d-feat').value = D.features.indexOf('worst concave points');
+    $('#d-feat').addEventListener('change', renderData);
+    $$('#lab-tabs button').forEach(b => b.addEventListener('click', () => {
+      L.tab = b.dataset.t;
+      $$('#lab-tabs button').forEach(x => x.classList.toggle('on', x === b));
+      $$('#p-data,#p-tree,#p-boost,#p-cmp').forEach(p => p.classList.remove('on'));
+      $('#p-' + L.tab).classList.add('on'); renderActive();
+    }));
+    const rt = throttle(renderTree), rb = throttle(renderBoost);
+    ['#t-depth', '#t-leaf'].forEach(id => $(id).addEventListener('input', rt)); $('#t-crit').addEventListener('change', rt);
+    ['#b-n', '#b-eta', '#b-d', '#b-l', '#b-g', '#b-m', '#b-s', '#b-t', '#b-view'].forEach(id => $(id).addEventListener('input', rb));
+    $('#b-metric').innerHTML = `<button data-m="logloss" class="on">Log-loss</button><button data-m="acc">Accuracy</button>`;
+    $$('#b-metric button').forEach(b => b.addEventListener('click', () => { metric = b.dataset.m; $$('#b-metric button').forEach(x => x.classList.toggle('on', x === b)); renderBoost(); }));
+    $('#b-best').addEventListener('click', () => { $('#b-n').value = L.best; renderBoost(); });
+    $('#b-reset').addEventListener('click', () => { Object.entries({ '#b-n': 100, '#b-eta': 0.1, '#b-d': 3, '#b-l': 1, '#b-g': 0, '#b-m': 1, '#b-s': 1, '#b-t': 0.5 }).forEach(([k, v]) => $(k).value = v); renderBoost(); });
+    $('#lab-split').addEventListener('click', () => { L.seed++; resplit(); renderActive(); });
+    $('#c-copy').addEventListener('click', () => { const t = $('#c-code code').textContent; if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => { $('#c-copy').textContent = 'Copied ✔'; setTimeout(() => $('#c-copy').textContent = 'Copy', 1500); }); });
+    resplit(); renderData();
+  });
+
+  // =====================================================================
+  // PART 10: quiz
+  // =====================================================================
+  safe('quiz', () => {
+    const Q = [
+      { q: 'What does a decision tree try to achieve with each split?', o: ['Make both child groups the same size', 'Use as many features as possible', 'Make the child groups as pure as possible (largest impurity decrease)', 'Reduce the learning rate'], a: 2, fb: 'Each split is chosen to maximise the drop in impurity (Gini or entropy), the information gain.' },
+      { q: 'A node contains 10 samples, all from the same class. Its Gini impurity is…', o: ['1', '0.5', 'It cannot be computed', '0'], a: 3, fb: 'A pure node has Gini = 1 − 1² = 0.' },
+      { q: 'Training accuracy is 100% but test accuracy is 78%. The most likely explanation is…', o: ['Overfitting', 'Underfitting', 'The test set is too easy', 'The model is perfect'], a: 0, fb: 'A big train/test gap means the model memorised training data (including noise).' },
+      { q: 'In gradient boosting with squared error, each new tree is trained to predict…', o: ['The original target again', 'Random noise', 'The residuals (errors) of the current ensemble', 'The average of the features'], a: 2, fb: 'Residuals = the negative gradient of squared error; each tree learns the mistakes still left.' },
+      { q: 'You lower the learning rate from 0.3 to 0.05. What usually needs to change?', o: ['Use fewer trees', 'Use more trees (and early stopping)', 'Increase max_depth to 20', 'Nothing at all'], a: 1, fb: 'Smaller steps need more rounds to reach the same fit, but often generalise better.' },
+      { q: 'In XGBoost, increasing γ (gamma) makes the model…', o: ['More conservative: a split must achieve a larger gain to be kept', 'Split more eagerly', 'Faster only at prediction time', 'Use more features per tree'], a: 0, fb: 'γ is the minimum gain a split needs. Higher γ → more pruning → simpler trees.' },
+      { q: 'Which statement about bagging vs. boosting is TRUE?', o: ['Boosting trains trees in parallel, bagging sequentially', 'They are the same algorithm', 'Boosting never overfits', 'Bagging averages independent trees; boosting adds trees sequentially to fix errors'], a: 3, fb: 'Bagging mainly reduces variance; boosting builds on previous mistakes and mainly reduces bias.' },
+      { q: 'Which preprocessing step is usually NOT needed for tree-based models?', o: ['Train/test splitting', 'Feature scaling (standardisation)', 'Checking for data leakage', 'Evaluating on held-out data'], a: 1, fb: 'Trees only compare feature values to thresholds, so monotonic rescaling does not change them.' },
+      { q: 'A tree-ensemble is trained on x between 0 and 6. What does it predict at x = 10?', o: ['It continues the trend line', 'Roughly the same value as at the edge of the training range (flat)', 'Always zero', 'It raises an error'], a: 1, fb: 'Trees predict constants per region, so they cannot extrapolate trends beyond the training range.' },
+      { q: 'A cancer-screening model must catch as many real cases as possible. Which metric deserves most attention?', o: ['Recall (sensitivity)', 'Precision only', 'Training accuracy', 'Number of trees'], a: 0, fb: 'Missing a real case (false negative) is the costly error, so we watch recall, balanced against false alarms.' }
+    ];
+    let score = 0, done = 0;
+    const box = $('#quiz');
+    box.innerHTML = Q.map((q, i) => `<div class="q" data-i="${i}"><p class="qt">${i + 1}. ${esc(q.q)}</p>${q.o.map((o, j) => `<label><input type="radio" name="q${i}" value="${j}"> ${esc(o)}</label>`).join('')}<div class="fb"></div></div>`).join('');
+    const upd = () => { $('#quiz-score').textContent = done ? `Score: ${score} / ${done} answered (out of ${Q.length})` : ''; };
+    $$('#quiz .q').forEach(el => {
+      const i = +el.dataset.i, q = Q[i];
+      el.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => {
+        const j = +inp.value, labs = el.querySelectorAll('label');
+        labs.forEach((l, k) => { l.classList.remove('right', 'wrong'); if (k === q.a) l.classList.add('right'); else if (k === j) l.classList.add('wrong'); });
+        el.querySelectorAll('input').forEach(x => x.disabled = true);
+        const fb = el.querySelector('.fb'); fb.classList.add('on'); fb.innerHTML = (j === q.a ? '✅ Correct. ' : '❌ Not quite. ') + esc(q.fb);
+        done++; if (j === q.a) score++; upd();
+      }));
+    });
+    $('#quiz-reset').addEventListener('click', () => {
+      score = 0; done = 0; upd();
+      $$('#quiz .q').forEach(el => { el.querySelectorAll('input').forEach(x => { x.checked = false; x.disabled = false; }); el.querySelectorAll('label').forEach(l => l.classList.remove('right', 'wrong')); el.querySelector('.fb').classList.remove('on'); });
+    });
+  });
+})();
+
+</script>
+</body>
+</html>

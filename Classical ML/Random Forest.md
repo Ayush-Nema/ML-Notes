@@ -114,9 +114,7 @@ Gini impurity measures how mixed the classes are within a group.
 - A group containing a mixture of classes has higher impurity.
 
 Formula:
-
 $$Gini= 1 - \sum_{i=1}^{C} p_i^2$$
-
 Where:
 - $C$ = Number of classes
 - $p_i$ = Proportion of observations belonging to class $i$
@@ -263,7 +261,7 @@ Their predictions become inputs to another model that learns how to combine them
 Let's understand Bagging before moving to Random Forest.
 Suppose we have a dataset containing 10,000 student records.
 We want to train five Decision Trees.
-Instead of giving every tree exactly the same dataset, we create five different training datasets using random sampling with replacement.
+Instead of giving every tree exactly the same dataset, we create five different training datasets using _random sampling with replacement_.
 This is called **Bootstrap Sampling**.
 
 ### What is Bootstrap Sampling?

@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A beginner-friendly, interactive explanation of gradient boosting and XGBoost training and inference.">
+  <title>Boosting & XGBoost — Build the Intuition</title>
+  <style>
+    :root {
+      --ink: #172032;
+      --muted: #647085;
+      --paper: #fbfaf7;
+      --card: #ffffff;
+      --line: #dfe3ea;
+      --navy: #14233b;
+      --blue: #3268d8;
+      --blue-soft: #eaf1ff;
+      --coral: #ee6b5b;
+      --coral-soft: #fff0ed;
+      --green: #178b6b;
+      --green-soft: #e7f7f1;
+      --gold: #d69018;
+      --gold-soft: #fff5d9;
+      --shadow: 0 14px 40px rgba(21, 32, 51, .08);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+    code {
+      padding: .12rem .36rem;
+      border-radius: 6px;
+      background: #eef1f5;
+      font-size: .92em;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid rgba(223, 227, 234, .85);
+      background: rgba(251, 250, 247, .92);
+      backdrop-filter: blur(14px);
+    }
+
+    .topbar-inner {
+      width: min(1120px, calc(100% - 32px));
+      min-height: 64px;
+      margin: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      text-decoration: none;
+      letter-spacing: -.02em;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      color: white;
+      background: var(--navy);
+      font-size: 18px;
+    }
+
+    nav { display: flex; gap: 22px; }
+    nav a {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+      text-decoration: none;
+    }
+    nav a:hover { color: var(--blue); }
+
+    main { overflow: hidden; }
+    section {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 84px 0;
+    }
+
+    .hero {
+      min-height: 680px;
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      align-items: center;
+      gap: 72px;
+      padding-top: 70px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+    h1 {
+      margin-bottom: 20px;
+      font-size: clamp(44px, 6.2vw, 78px);
+      line-height: .98;
+      letter-spacing: -.055em;
+    }
+    h1 span { color: var(--blue); }
+    h2 {
+      margin-bottom: 16px;
+      font-size: clamp(32px, 4.3vw, 52px);
+      line-height: 1.08;
+      letter-spacing: -.04em;
+    }
+    h3 { line-height: 1.2; letter-spacing: -.02em; }
+    .lede {
+      max-width: 640px;
+      color: var(--muted);
+      font-size: 19px;
+    }
+
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .button {
+      min-height: 46px;
+      padding: 11px 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid var(--navy);
+      border-radius: 12px;
+      color: white;
+      background: var(--navy);
+      font-weight: 750;
+      text-decoration: none;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .button:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(20,35,59,.16); }
+    .button.secondary { color: var(--navy); background: transparent; }
+    .button.blue { border-color: var(--blue); background: var(--blue); }
+
+    .hero-visual {
+      position: relative;
+      min-height: 480px;
+      display: grid;
+      place-items: center;
+    }
+
+    .orbit {
+      position: absolute;
+      width: 420px;
+      height: 420px;
+      border: 1px dashed #c8d2e2;
+      border-radius: 50%;
+      animation: spin 35s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .ensemble-card {
+      position: relative;
+      z-index: 2;
+      width: min(390px, 94%);
+      padding: 30px;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: rgba(255,255,255,.93);
+      box-shadow: var(--shadow);
+    }
+
+    .mini-label { color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .sum-line { display: flex; align-items: center; gap: 9px; margin: 22px 0; }
+    .tree-chip, .score-chip {
+      padding: 9px 11px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .tree-chip { color: var(--blue); background: var(--blue-soft); }
+    .score-chip { color: white; background: var(--green); }
+    .plus { color: #9aa5b5; font-weight: 900; }
+    .meter { height: 12px; overflow: hidden; border-radius: 999px; background: #e9edf2; }
+    .meter > span { display: block; width: 78%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--blue), var(--green)); }
+    .floating-note {
+      position: absolute;
+      z-index: 3;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: white;
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      font-weight: 750;
+    }
+    .note-a { top: 50px; right: 0; transform: rotate(3deg); }
+    .note-b { bottom: 48px; left: 0; transform: rotate(-3deg); }
+
+    .section-head { max-width: 760px; margin-bottom: 42px; }
+    .section-head p { color: var(--muted); font-size: 18px; }
+    .soft-band {
+      width: 100%;
+      max-width: none;
+      padding-left: max(16px, calc((100vw - 1120px) / 2));
+      padding-right: max(16px, calc((100vw - 1120px) / 2));
+      background: #f1f4f8;
+    }
+
+    .three-grid, .four-grid { display: grid; gap: 18px; }
+    .three-grid { grid-template-columns: repeat(3, 1fr); }
+    .four-grid { grid-template-columns: repeat(4, 1fr); }
+    .card {
+      padding: 26px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--card);
+      box-shadow: 0 8px 28px rgba(21,32,51,.045);
+    }
+    .card p:last-child { margin-bottom: 0; }
+    .icon-box {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 18px;
+      border-radius: 14px;
+      font-size: 23px;
+    }
+    .icon-blue { background: var(--blue-soft); }
+    .icon-coral { background: var(--coral-soft); }
+    .icon-green { background: var(--green-soft); }
+
+    .analogy {
+      margin-top: 32px;
+      padding: 26px 30px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: center;
+      border-left: 5px solid var(--gold);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      background: var(--gold-soft);
+    }
+    .analogy strong { display: block; margin-bottom: 4px; font-size: 18px; }
+
+    .lab {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      background: white;
+      box-shadow: var(--shadow);
+    }
+    .lab-toolbar {
+      padding: 18px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 1px solid var(--line);
+      background: #f9fafc;
+    }
+    .lab-title { font-weight: 850; }
+    .round-badge {
+      padding: 6px 11px;
+      border-radius: 999px;
+      color: var(--blue);
+      background: var(--blue-soft);
+      font-size: 13px;
+      font-weight: 850;
+    }
+    .lab-body { padding: 26px; }
+    .lab-grid { display: grid; grid-template-columns: 1.25fr .75fr; gap: 26px; }
+    .chart-wrap { min-width: 0; }
+    #boostChart { width: 100%; height: 330px; display: block; }
+    .explain-panel {
+      min-height: 330px;
+      padding: 22px;
+      border-radius: 18px;
+      background: var(--navy);
+      color: white;
+    }
+    .explain-panel .mini-label { color: #aebbd0; }
+    .big-number { margin: 8px 0 4px; font-size: 42px; font-weight: 900; letter-spacing: -.04em; }
+    .mse-label { color: #b9c4d5; font-size: 13px; }
+    .step-copy { min-height: 108px; margin-top: 22px; color: #dbe2ed; }
+    .step-copy strong { color: white; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .controls button {
+      min-height: 42px;
+      padding: 9px 15px;
+      border: 1px solid #cbd3df;
+      border-radius: 10px;
+      color: var(--ink);
+      background: white;
+      font-weight: 750;
+    }
+    .controls button.primary { color: white; border-color: var(--blue); background: var(--blue); }
+    .controls button:disabled { opacity: .45; cursor: not-allowed; }
+    .legend { display: flex; gap: 18px; color: var(--muted); font-size: 13px; }
+    .legend span::before { content: ""; width: 10px; height: 10px; display: inline-block; margin-right: 6px; border-radius: 50%; }
+    .legend .actual::before { background: var(--coral); }
+    .legend .prediction::before { background: var(--blue); }
+
+    .formula-strip {
+      margin-top: 26px;
+      padding: 18px 24px;
+      border-radius: 14px;
+      text-align: center;
+      background: #f4f6f9;
+      font-size: 18px;
+      font-weight: 750;
+    }
+    .formula-strip .muted { color: var(--muted); font-weight: 500; }
+
+    .inference-grid { display: grid; grid-template-columns: .74fr 1.26fr; gap: 26px; align-items: start; }
+    .slider-card { position: sticky; top: 86px; }
+    .slider-card label { display: block; font-weight: 800; }
+    input[type="range"] { width: 100%; accent-color: var(--blue); }
+    .slider-value { color: var(--blue); font-size: 46px; font-weight: 900; letter-spacing: -.04em; }
+    .pipeline { display: grid; gap: 12px; }
+    .pipeline-row {
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 84px 1fr auto;
+      align-items: center;
+      gap: 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: white;
+      transition: border-color .2s ease, transform .2s ease;
+    }
+    .pipeline-row:hover { transform: translateX(3px); border-color: #a8b9d5; }
+    .tree-number { color: var(--muted); font-size: 13px; font-weight: 850; }
+    .tree-rule { font-weight: 700; }
+    .tree-output { min-width: 62px; padding: 6px 10px; border-radius: 8px; text-align: center; font-weight: 900; }
+    .positive { color: var(--green); background: var(--green-soft); }
+    .negative { color: var(--coral); background: var(--coral-soft); }
+    .neutral { color: var(--blue); background: var(--blue-soft); }
+    .prob-card {
+      padding: 24px;
+      border-radius: 18px;
+      color: white;
+      background: var(--navy);
+    }
+    .prob-top { display: flex; justify-content: space-between; align-items: end; gap: 20px; }
+    .prob-number { font-size: 44px; font-weight: 900; letter-spacing: -.04em; }
+    .prob-bar { height: 14px; margin: 15px 0 10px; overflow: hidden; border-radius: 999px; background: #30425f; }
+    .prob-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #6aa0ff, #43d5ad); transition: width .35s ease; }
+    .score-equation { color: #c3cddd; font-size: 13px; }
+
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: white;
+    }
+    .compare > div { padding: 30px; }
+    .compare > div + div { border-left: 1px solid var(--line); background: #f7f9fd; }
+    .compare ul { padding-left: 20px; }
+    .compare li { margin-bottom: 10px; }
+    .pill { display: inline-block; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 850; }
+    .pill.idea { color: var(--coral); background: var(--coral-soft); }
+    .pill.engine { color: var(--blue); background: var(--blue-soft); }
+
+    .xgb-lab { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 28px; }
+    .range-row { margin-top: 22px; }
+    .range-head { display: flex; justify-content: space-between; font-weight: 800; }
+    .math-box { margin-top: 18px; padding: 17px; border-radius: 13px; background: #f5f7fa; text-align: center; }
+    .math-result { color: var(--blue); font-size: 28px; font-weight: 900; }
+    .decision { margin-top: 12px; padding: 10px; border-radius: 10px; text-align: center; font-weight: 850; }
+
+    .myth-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    details {
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: white;
+    }
+    summary { cursor: pointer; font-weight: 800; }
+    details p { margin: 12px 0 0; color: var(--muted); }
+
+    .recap {
+      padding: 48px;
+      border-radius: 28px;
+      color: white;
+      background: var(--navy);
+    }
+    .recap h2 { max-width: 800px; }
+    .recap-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 30px; }
+    .recap-item { padding: 18px; border-radius: 14px; background: rgba(255,255,255,.08); }
+    .recap-item strong { display: block; margin-bottom: 5px; color: #8bb4ff; }
+    footer { padding: 30px 16px 44px; color: var(--muted); text-align: center; font-size: 13px; }
+
+    .fade-up { opacity: 0; transform: translateY(18px); transition: opacity .55s ease, transform .55s ease; }
+    .fade-up.visible { opacity: 1; transform: none; }
+
+    @media (max-width: 900px) {
+      nav { display: none; }
+      section { padding: 64px 0; }
+      .hero { grid-template-columns: 1fr; gap: 20px; min-height: auto; }
+      .hero-visual { min-height: 430px; }
+      .three-grid, .four-grid, .recap-grid { grid-template-columns: repeat(2, 1fr); }
+      .lab-grid, .inference-grid, .xgb-lab { grid-template-columns: 1fr; }
+      .slider-card { position: static; }
+    }
+
+    @media (max-width: 620px) {
+      .hero-visual { min-height: 390px; }
+      .orbit { width: 340px; height: 340px; }
+      .note-a, .note-b { display: none; }
+      .three-grid, .four-grid, .recap-grid, .myth-grid, .compare { grid-template-columns: 1fr; }
+      .compare > div + div { border-left: 0; border-top: 1px solid var(--line); }
+      .lab-body { padding: 16px; }
+      .pipeline-row { grid-template-columns: 68px 1fr; }
+      .tree-output { grid-column: 2; justify-self: start; }
+      .recap { padding: 30px 22px; }
+      .analogy { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top"><span class="brand-mark">↗</span> Boosting, visually</a>
+      <nav aria-label="Main navigation">
+        <a href="#why">Why it helps</a>
+        <a href="#training">Training</a>
+        <a href="#inference">Inference</a>
+        <a href="#xgboost">XGBoost</a>
+        <a href="#recap">Recap</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">No calculus required to begin</div>
+        <h1>Small trees.<br><span>Smart corrections.</span></h1>
+        <p class="lede">Boosting turns a sequence of simple decision trees into one strong predictor. Learn why it works, how it trains, and how it predicts a new example.</p>
+        <div class="hero-actions">
+          <a class="button blue" href="#training">Try the training demo →</a>
+          <a class="button secondary" href="#big-idea">Start with the idea</a>
+        </div>
+      </div>
+      <div class="hero-visual" aria-label="Many small trees combining into one strong score">
+        <div class="orbit"></div>
+        <div class="floating-note note-a">Tree 2 fixes what Tree 1 missed</div>
+        <div class="floating-note note-b">Final answer = sum of small answers</div>
+        <div class="ensemble-card">
+          <div class="mini-label">One ensemble prediction</div>
+          <h3 style="font-size:26px;margin:7px 0 4px">Many weak opinions, one useful answer</h3>
+          <div class="sum-line" aria-label="Tree scores are added">
+            <span class="tree-chip">Tree 1</span><span class="plus">+</span>
+            <span class="tree-chip">Tree 2</span><span class="plus">+</span>
+            <span class="tree-chip">Tree 3</span><span class="plus">=</span>
+            <span class="score-chip">0.78</span>
+          </div>
+          <div class="meter"><span></span></div>
+          <p style="margin:10px 0 0;color:var(--muted);font-size:13px">Estimated probability of class 1</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="why" class="soft-band">
+      <div class="section-head fade-up">
+        <div class="eyebrow">Why boosting is useful</div>
+        <h2>One shallow tree is simple. A careful sequence can be powerful.</h2>
+        <p>A single small tree misses patterns. One huge tree memorizes noise. Boosting takes a middle path: add restrained trees one at a time, each focused on remaining mistakes.</p>
+      </div>
+      <div class="three-grid">
+        <article class="card fade-up"><div class="icon-box icon-blue">🌱</div><h3>Start simple</h3><p>Begin with one plain prediction, such as the average target value or the overall class rate.</p></article>
+        <article class="card fade-up"><div class="icon-box icon-coral">🎯</div><h3>Study mistakes</h3><p>Measure which examples are under-predicted, over-predicted, or confidently classified incorrectly.</p></article>
+        <article class="card fade-up"><div class="icon-box icon-green">🧩</div><h3>Add a correction</h3><p>Train a small tree to address those mistakes, accept only part of its advice, and repeat.</p></article>
+      </div>
+      <div class="analogy fade-up" id="big-idea">
+        <div style="font-size:34px">📝</div>
+        <div><strong>Think of editing an essay.</strong>Your first draft does not need to be perfect. Each editing pass targets what remains: structure, clarity, then wording. Boosting improves a prediction in similar passes.</div>
+      </div>
+    </section>
+
+    <section id="training">
+      <div class="section-head fade-up">
+        <div class="eyebrow">Interactive training demo</div>
+        <h2>Watch the model learn by correcting itself.</h2>
+        <p>Our toy task predicts house prices from size. Click through the rounds. Red dots are actual prices; blue dots are the model's current predictions.</p>
+      </div>
+
+      <div class="lab fade-up">
+        <div class="lab-toolbar">
+          <div><div class="lab-title">Toy house-price trainer</div><div class="legend"><span class="actual">Actual</span><span class="prediction">Prediction</span></div></div>
+          <span class="round-badge" id="roundBadge">Round 0 of 3</span>
+        </div>
+        <div class="lab-body">
+          <div class="lab-grid">
+            <div class="chart-wrap"><svg id="boostChart" role="img" aria-label="Actual and predicted values over boosting rounds"></svg></div>
+            <aside class="explain-panel">
+              <div class="mini-label">Mean squared error</div>
+              <div class="big-number" id="mseValue">—</div>
+              <div class="mse-label">Lower is better</div>
+              <div class="step-copy" id="stepCopy"></div>
+              <div class="controls">
+                <button id="backBtn" type="button">← Back</button>
+                <button class="primary" id="nextBtn" type="button">Add correction tree →</button>
+                <button id="resetBtn" type="button">Reset</button>
+              </div>
+            </aside>
+          </div>
+          <div class="formula-strip">new prediction <span class="muted">=</span> old prediction <span class="muted">+</span> learning rate × tree correction</div>
+        </div>
+      </div>
+
+      <div class="four-grid" style="margin-top:24px">
+        <article class="card fade-up"><div class="mini-label">Step 1</div><h3>Make a baseline</h3><p>Everyone first receives the same prediction: the average price.</p></article>
+        <article class="card fade-up"><div class="mini-label">Step 2</div><h3>Compute errors</h3><p>For squared error, the useful correction signal is the residual: actual − predicted.</p></article>
+        <article class="card fade-up"><div class="mini-label">Step 3</div><h3>Fit a small tree</h3><p>The tree groups houses needing similar corrections, such as “small homes: predict less.”</p></article>
+        <article class="card fade-up"><div class="mini-label">Step 4</div><h3>Repeat carefully</h3><p>The learning rate accepts only a fraction of each correction, avoiding wild jumps.</p></article>
+      </div>
+    </section>
+
+    <section id="inference" class="soft-band">
+      <div class="section-head fade-up">
+        <div class="eyebrow">Inference: after training</div>
+        <h2>Prediction is easier than training: ask every tree, then add.</h2>
+        <p>Once the trees are learned, they stop changing. A new example travels through every tree. For classification, the summed raw score is converted into a probability.</p>
+      </div>
+      <div class="inference-grid">
+        <div class="card slider-card fade-up">
+          <div class="mini-label">New customer</div>
+          <label for="riskSlider">Risk feature value</label>
+          <div class="slider-value" id="riskValue">6.0</div>
+          <input id="riskSlider" type="range" min="0" max="10" step="0.1" value="6" aria-describedby="riskHint">
+          <p id="riskHint" style="color:var(--muted);margin:12px 0 0">Move the slider. Each fixed tree follows one branch and contributes a small score.</p>
+        </div>
+        <div class="pipeline fade-up">
+          <div class="pipeline-row"><span class="tree-number">BASE</span><span class="tree-rule">Start with the overall log-odds</span><span class="tree-output neutral" id="baseOutput">−0.40</span></div>
+          <div class="pipeline-row"><span class="tree-number">TREE 1</span><span class="tree-rule" id="rule1"></span><span class="tree-output" id="out1"></span></div>
+          <div class="pipeline-row"><span class="tree-number">TREE 2</span><span class="tree-rule" id="rule2"></span><span class="tree-output" id="out2"></span></div>
+          <div class="pipeline-row"><span class="tree-number">TREE 3</span><span class="tree-rule" id="rule3"></span><span class="tree-output" id="out3"></span></div>
+          <div class="pipeline-row"><span class="tree-number">TREE 4</span><span class="tree-rule" id="rule4"></span><span class="tree-output" id="out4"></span></div>
+          <div class="prob-card">
+            <div class="prob-top"><div><div class="mini-label" style="color:#afbdd2">Final probability of class 1</div><div class="prob-number" id="probValue">—</div></div><div style="font-size:32px">Σ → σ</div></div>
+            <div class="prob-bar"><div class="prob-fill" id="probFill"></div></div>
+            <div class="score-equation" id="scoreEquation"></div>
+          </div>
+        </div>
+      </div>
+      <div class="analogy fade-up" style="background:var(--green-soft);border-color:var(--green)">
+        <div style="font-size:34px">💡</div>
+        <div><strong>Training learns the questions and leaf scores. Inference only uses them.</strong>No residuals are recomputed and no tree is retrained for a new example. We simply route, add, and—in classification—convert the score to a probability.</div>
+      </div>
+    </section>
+
+    <section id="xgboost">
+      <div class="section-head fade-up">
+        <div class="eyebrow">From boosting to XGBoost</div>
+        <h2>Gradient boosting is the idea. XGBoost is a disciplined, engineered version.</h2>
+        <p>Both build correction trees sequentially. XGBoost changes how promising splits and leaf corrections are scored, adds explicit regularization, and implements the work efficiently.</p>
+      </div>
+
+      <div class="compare fade-up">
+        <div><span class="pill idea">ALGORITHM FAMILY</span><h3 style="font-size:26px;margin-top:14px">Gradient boosting</h3><ul><li>New trees follow the direction that reduces the chosen loss.</li><li>Learning rate, depth, tree count, and sampling control complexity.</li><li>The general recipe can be implemented in different ways.</li></ul></div>
+        <div><span class="pill engine">REGULARIZED IMPLEMENTATION</span><h3 style="font-size:26px;margin-top:14px">XGBoost</h3><ul><li>Uses gradients and Hessians to estimate useful leaf updates and split gains.</li><li>Adds penalties such as <code>lambda</code>, <code>alpha</code>, and <code>gamma</code>.</li><li>Handles missing/sparse values and large workloads efficiently.</li></ul></div>
+      </div>
+
+      <div class="analogy fade-up">
+        <div style="font-size:34px">🚗</div>
+        <div><strong>“Gradient boosting or XGBoost?” is like “car or this particular performance car?”</strong>XGBoost belongs to the gradient-boosting family; it is not an unrelated competing idea.</div>
+      </div>
+
+      <div class="xgb-lab">
+        <article class="card fade-up">
+          <div class="mini-label">Leaf correction</div>
+          <h3>Lambda makes a leaf less bold.</h3>
+          <p style="color:var(--muted)">For a hypothetical leaf, keep its accumulated gradient G = −6 and curvature H = 2 fixed. Raise λ and watch the correction shrink.</p>
+          <div class="range-row"><div class="range-head"><label for="lambdaSlider">λ (lambda)</label><span id="lambdaLabel">1.0</span></div><input id="lambdaSlider" type="range" min="0" max="15" step="0.5" value="1"></div>
+          <div class="math-box"><div>leaf correction = −G ÷ (H + λ)</div><div class="math-result" id="leafResult">+2.00</div></div>
+        </article>
+        <article class="card fade-up">
+          <div class="mini-label">Split complexity</div>
+          <h3>Gamma charges for a new branch.</h3>
+          <p style="color:var(--muted)">Assume a candidate split improves the objective by 1.6 before its complexity fee. Raise γ until the split is no longer worth it.</p>
+          <div class="range-row"><div class="range-head"><label for="gammaSlider">γ (gamma)</label><span id="gammaLabel">0.5</span></div><input id="gammaSlider" type="range" min="0" max="3" step="0.1" value="0.5"></div>
+          <div class="math-box"><div>net gain = 1.6 − γ</div><div class="math-result" id="gainResult">1.10</div><div class="decision positive" id="splitDecision">Keep the split</div></div>
+        </article>
+      </div>
+
+      <div class="card fade-up" style="margin-top:20px">
+        <div class="mini-label">Where curvature really lives</div>
+        <h3 style="font-size:25px">The Hessian is not the curve of the tree boundary.</h3>
+        <p>For classification, XGBoost optimizes a loss such as logistic loss. The <strong>gradient</strong> says which way the raw score should move. The <strong>Hessian</strong> says how quickly that gradient changes as the score moves—the local curvature of the loss. The tree is still a collection of if/else regions.</p>
+        <div class="formula-strip" style="margin-top:12px">gradient → direction of correction &nbsp;&nbsp; | &nbsp;&nbsp; Hessian → local shape of the loss</div>
+      </div>
+    </section>
+
+    <section class="soft-band">
+      <div class="section-head fade-up"><div class="eyebrow">Check the mental model</div><h2>Common beginner questions</h2></div>
+      <div class="myth-grid">
+        <details class="fade-up"><summary>Are the trees trained independently?</summary><p>No. That describes bagging approaches such as random forests. In boosting, Tree 2 depends on the model after Tree 1, and so on.</p></details>
+        <details class="fade-up"><summary>Does each tree make the final prediction?</summary><p>No. Each tree provides a small contribution. The ensemble adds all contributions to create the final raw prediction.</p></details>
+        <details class="fade-up"><summary>Why not use one very deep tree?</summary><p>A deep tree can memorize noise. Boosting combines many restrained trees, letting complexity grow gradually and controllably.</p></details>
+        <details class="fade-up"><summary>Are lambda and gamma the same?</summary><p>No. Lambda shrinks the values produced by leaves. Gamma makes the model demand more improvement before creating a split.</p></details>
+        <details class="fade-up"><summary>What changes during inference?</summary><p>Nothing in the model. A new row passes through the already-trained trees; their outputs are simply added.</p></details>
+        <details class="fade-up"><summary>When is boosting useful?</summary><p>It is especially strong for structured/tabular data with nonlinear relationships and feature interactions—credit risk, churn, fraud, pricing, ranking, and many similar tasks.</p></details>
+      </div>
+    </section>
+
+    <section id="recap">
+      <div class="recap fade-up">
+        <div class="eyebrow" style="color:#8bb4ff">The whole story</div>
+        <h2>Boosting is repeated, restrained error correction.</h2>
+        <p style="max-width:800px;color:#cbd5e4;font-size:18px">Start with a simple guess. Measure what remains wrong. Fit a small correction tree. Add only part of its answer. Repeat. At prediction time, route a new example through the fixed trees and add their outputs.</p>
+        <div class="recap-grid">
+          <div class="recap-item"><strong>TRAIN</strong>Learn trees sequentially from remaining mistakes.</div>
+          <div class="recap-item"><strong>INFER</strong>Route through every tree and sum its contribution.</div>
+          <div class="recap-item"><strong>XGBOOST</strong>Add curvature-aware updates and regularization.</div>
+          <div class="recap-item"><strong>REMEMBER</strong>Gradient directs; Hessian describes loss curvature.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Self-contained lesson · No external libraries, fonts, tracking, or network requests</footer>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const actual = [2, 3, 4, 8, 9, 10];
+      const sizes = [1, 2, 3, 4, 5, 6];
+      const stages = [
+        {
+          pred: [6, 6, 6, 6, 6, 6],
+          copy: "<strong>Baseline:</strong> before any tree, every house gets the average price: 6. The large vertical gaps are the errors still left to fix."
+        },
+        {
+          pred: [4.5, 4.5, 4.5, 7.5, 7.5, 7.5],
+          copy: "<strong>Tree 1:</strong> it finds a useful split: smaller houses need a negative correction; larger houses need a positive one. With learning rate 0.5, we accept half its advice."
+        },
+        {
+          pred: [3.25, 4.75, 4.75, 7.75, 7.75, 7.75],
+          copy: "<strong>Tree 2:</strong> it sees the new residuals, not the original targets. It makes another small adjustment, especially for the smallest house."
+        },
+        {
+          pred: [2.75, 4.25, 4.25, 7.25, 8.625, 8.625],
+          copy: "<strong>Tree 3:</strong> another targeted correction lowers the total error again. Real models repeat this dozens or hundreds of times."
+        }
+      ];
+      let stage = 0;
+
+      const svg = document.getElementById("boostChart");
+      const mseValue = document.getElementById("mseValue");
+      const stepCopy = document.getElementById("stepCopy");
+      const roundBadge = document.getElementById("roundBadge");
+      const nextBtn = document.getElementById("nextBtn");
+      const backBtn = document.getElementById("backBtn");
+
+      function el(name, attrs = {}) {
+        const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+        Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+        return node;
+      }
+
+      function drawBoostChart() {
+        const width = 700, height = 330;
+        const margin = { top: 20, right: 24, bottom: 48, left: 48 };
+        const w = width - margin.left - margin.right;
+        const h = height - margin.top - margin.bottom;
+        svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+        svg.innerHTML = "";
+        const x = v => margin.left + ((v - 1) / 5) * w;
+        const y = v => margin.top + h - (v / 11) * h;
+
+        for (let tick = 0; tick <= 10; tick += 2) {
+          const gy = y(tick);
+          svg.appendChild(el("line", { x1: margin.left, x2: width - margin.right, y1: gy, y2: gy, stroke: "#e8ebf0" }));
+          const text = el("text", { x: margin.left - 12, y: gy + 4, "text-anchor": "end", fill: "#778397", "font-size": "12" });
+          text.textContent = tick;
+          svg.appendChild(text);
+        }
+
+        const xLabel = el("text", { x: width / 2, y: height - 7, "text-anchor": "middle", fill: "#647085", "font-size": "13", "font-weight": "700" });
+        xLabel.textContent = "House size →";
+        svg.appendChild(xLabel);
+
+        const pred = stages[stage].pred;
+        sizes.forEach((size, i) => {
+          svg.appendChild(el("line", { x1: x(size), x2: x(size), y1: y(actual[i]), y2: y(pred[i]), stroke: "#cfd5df", "stroke-width": "3", "stroke-dasharray": "5 5" }));
+          svg.appendChild(el("circle", { cx: x(size), cy: y(actual[i]), r: 7, fill: "#ee6b5b", stroke: "white", "stroke-width": "2" }));
+          const p = el("circle", { cx: x(size), cy: y(pred[i]), r: 7, fill: "#3268d8", stroke: "white", "stroke-width": "2" });
+          p.style.transition = "cy .45s ease";
+          svg.appendChild(p);
+          const label = el("text", { x: x(size), y: height - 28, "text-anchor": "middle", fill: "#778397", "font-size": "12" });
+          label.textContent = size;
+          svg.appendChild(label);
+        });
+
+        const mse = actual.reduce((sum, value, i) => sum + (value - pred[i]) ** 2, 0) / actual.length;
+        mseValue.textContent = mse.toFixed(2);
+        stepCopy.innerHTML = stages[stage].copy;
+        roundBadge.textContent = `Round ${stage} of 3`;
+        backBtn.disabled = stage === 0;
+        nextBtn.disabled = stage === stages.length - 1;
+        nextBtn.textContent = stage === stages.length - 1 ? "Training demo complete ✓" : "Add correction tree →";
+      }
+
+      nextBtn.addEventListener("click", () => { if (stage < stages.length - 1) { stage += 1; drawBoostChart(); } });
+      backBtn.addEventListener("click", () => { if (stage > 0) { stage -= 1; drawBoostChart(); } });
+      document.getElementById("resetBtn").addEventListener("click", () => { stage = 0; drawBoostChart(); });
+      drawBoostChart();
+
+      const riskSlider = document.getElementById("riskSlider");
+      const trees = [
+        { threshold: 4.0, low: -0.55, high: 0.70 },
+        { threshold: 7.0, low: -0.20, high: 0.65 },
+        { threshold: 2.5, low: -0.35, high: 0.30 },
+        { threshold: 5.5, low: -0.25, high: 0.45 }
+      ];
+      const base = -0.40;
+
+      function signed(n) { return `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(2)}`; }
+      function outputClass(n) { return n >= 0 ? "positive" : "negative"; }
+      function updateInference() {
+        const value = Number(riskSlider.value);
+        document.getElementById("riskValue").textContent = value.toFixed(1);
+        let score = base;
+        const pieces = [signed(base)];
+        trees.forEach((tree, index) => {
+          const goesHigh = value > tree.threshold;
+          const output = goesHigh ? tree.high : tree.low;
+          score += output;
+          pieces.push(signed(output));
+          document.getElementById(`rule${index + 1}`).textContent = `${value.toFixed(1)} ${goesHigh ? ">" : "≤"} ${tree.threshold.toFixed(1)} → follow ${goesHigh ? "right" : "left"} branch`;
+          const out = document.getElementById(`out${index + 1}`);
+          out.textContent = signed(output);
+          out.className = `tree-output ${outputClass(output)}`;
+        });
+        const probability = 1 / (1 + Math.exp(-score));
+        document.getElementById("probValue").textContent = `${(probability * 100).toFixed(1)}%`;
+        document.getElementById("probFill").style.width = `${probability * 100}%`;
+        document.getElementById("scoreEquation").textContent = `${pieces.join("  ")}  = raw score ${signed(score)}; sigmoid(raw score) = probability`;
+      }
+      riskSlider.addEventListener("input", updateInference);
+      updateInference();
+
+      const lambdaSlider = document.getElementById("lambdaSlider");
+      function updateLambda() {
+        const lambda = Number(lambdaSlider.value);
+        const correction = 6 / (2 + lambda);
+        document.getElementById("lambdaLabel").textContent = lambda.toFixed(1);
+        document.getElementById("leafResult").textContent = `+${correction.toFixed(2)}`;
+      }
+      lambdaSlider.addEventListener("input", updateLambda);
+      updateLambda();
+
+      const gammaSlider = document.getElementById("gammaSlider");
+      function updateGamma() {
+        const gamma = Number(gammaSlider.value);
+        const gain = 1.6 - gamma;
+        const decision = document.getElementById("splitDecision");
+        document.getElementById("gammaLabel").textContent = gamma.toFixed(1);
+        document.getElementById("gainResult").textContent = gain.toFixed(2);
+        decision.textContent = gain > 0 ? "Keep the split" : "Reject the split";
+        decision.className = `decision ${gain > 0 ? "positive" : "negative"}`;
+      }
+      gammaSlider.addEventListener("input", updateGamma);
+      updateGamma();
+
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add("visible"); });
+      }, { threshold: 0.12 });
+      document.querySelectorAll(".fade-up").forEach(node => observer.observe(node));
+    })();
+  </script>
+</body>
+</html>
