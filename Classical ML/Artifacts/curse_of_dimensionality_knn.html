@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Curse of Dimensionality in KNN</title>
+<style>
+  :root{
+    --bg:#fafaf7; --card:#ffffff; --text:#1f2328; --muted:#6a7078; --grid:#e4e4df;
+    --accent:#2f6fed; --accent2:#e5533d; --accent3:#1f9d6b; --border:#dcdcd5; --code:#f0f0ea;
+    --amber:#d98a00; --violet:#8a4fd6;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14161a; --card:#1c1f25; --text:#e6e8eb; --muted:#9aa1ab; --grid:#2c3038;
+      --accent:#6a9bff; --accent2:#ff7b66; --accent3:#4cc795; --border:#2f343c; --code:#242830;
+      --amber:#f0b429; --violet:#b18cff;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:820px;margin:0 auto;padding:32px 18px 80px}
+  h1{font-size:2rem;line-height:1.2;margin:0 0 6px}
+  h2{font-size:1.35rem;margin:48px 0 8px}
+  p{margin:10px 0}
+  .lead{color:var(--muted);font-size:1.05rem}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin:16px 0}
+  .callout{border-left:4px solid var(--accent);background:var(--code);padding:10px 14px;border-radius:6px;margin:14px 0}
+  code,.math{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--code);padding:1px 6px;border-radius:5px;font-size:.92em}
+  .math{display:block;text-align:center;padding:10px;margin:12px 0;font-size:1rem}
+  canvas{width:100%;display:block}
+  .controls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin:10px 0}
+  .controls label{font-size:.92rem;color:var(--muted);display:flex;flex-direction:column;gap:2px;min-width:170px;flex:1}
+  .controls b{color:var(--text)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 16px;font-size:.95rem;cursor:pointer}
+  button:hover{opacity:.9} button:disabled{opacity:.5;cursor:wait}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+  .stat{background:var(--code);border-radius:8px;padding:8px 12px}
+  .stat span{display:block;font-size:.78rem;color:var(--muted)}
+  .stat strong{font-size:1.15rem}
+  table{border-collapse:collapse;width:100%;font-size:.95rem}
+  th,td{border-bottom:1px solid var(--border);padding:7px 10px;text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:600}
+  ul{padding-left:20px} li{margin:6px 0}
+  .small{font-size:.85rem;color:var(--muted)}
+  .legend{display:flex;gap:16px;font-size:.85rem;color:var(--muted);margin-top:4px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  h3{font-size:1.15rem;margin:36px 0 6px}
+  h4{font-size:1rem;margin:16px 0 6px}
+  .sticky{position:sticky;top:0;z-index:5;background:var(--card);padding:10px 0;margin:0 0 8px;border-bottom:1px solid var(--border)}
+  .lab-top,.lab-grid{display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .lab-top .stats,.lab-grid .stats{grid-template-columns:repeat(auto-fit,minmax(105px,1fr))}
+  @media (max-width:700px){.lab-top,.lab-grid{grid-template-columns:1fr}}
+  .xhair{cursor:crosshair;touch-action:none}
+  .grad{height:10px;border-radius:5px;background:linear-gradient(90deg,#440154,#3b528b,#21908d,#5dc863,#fde725);margin-top:6px}
+  .gradlabels{display:flex;justify-content:space-between}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:0}
+  .verdict{margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--code);font-size:.95rem}
+</style>
+</head>
+<body>
+<main>
+
+<h1>The Curse of Dimensionality in KNN</h1>
+<p class="lead">Why k-nearest neighbors gets worse as you add features, and why "nearest" can stop meaning anything. Everything below runs live in your browser.</p>
+
+<h2>1. The setup</h2>
+<p>K-nearest neighbors classifies a point by looking at the <code>k</code> closest training points and taking a vote. It rests on one assumption: <b>nearby points are similar</b>. That is only useful if the nearest neighbors are meaningfully closer than everything else, and if they're actually near.</p>
+<p>In high dimensions both conditions fail. Three separate effects cause this, and each gets a demo below.</p>
+<div class="card">
+  <ol style="margin:0;padding-left:20px">
+    <li><b>Distance concentration:</b> all points end up almost equally far from the query.</li>
+    <li><b>Neighborhoods stop being local:</b> to capture even a few neighbors you must look across most of every axis.</li>
+    <li><b>Data hunger:</b> keeping the same sampling density needs exponentially more points.</li>
+  </ol>
+</div>
+
+<h2>2. Distances concentrate</h2>
+<p>Sample points uniformly in the unit hypercube <code>[0,1]<sup>d</sup></code> and measure the Euclidean distance from a random query to every point. Divide each distance by the average so different dimensions are comparable, then watch the histogram as you increase <code>d</code>.</p>
+<div class="card">
+  <div class="controls">
+    <label>Dimensions d = <b id="d1val">2</b>
+      <input type="range" id="d1" min="0" max="3" step="0.02" value="0.3">
+    </label>
+    <button id="resample">Resample</button>
+  </div>
+  <canvas id="hist"></canvas>
+  <div class="small" style="text-align:center">distance to query ÷ average distance (500 random points)</div>
+  <div class="stats">
+    <div class="stat"><span>nearest ÷ average</span><strong id="s1">–</strong></div>
+    <div class="stat"><span>farthest ÷ average</span><strong id="s2">–</strong></div>
+    <div class="stat"><span>nearest ÷ farthest</span><strong id="s3">–</strong></div>
+  </div>
+</div>
+<p>At d=2 there's a wide spread: some points are very close, some far. By d=1000 every point sits at roughly the same distance. When "nearest" and "farthest" are nearly equal, ranking by distance is dominated by noise.</p>
+
+<p>Here is the same effect as a single number, the <b>relative contrast</b> <code>(d<sub>max</sub> − d<sub>min</sub>) / d<sub>min</sub></code>, averaged over several queries. It falls steadily toward 0 as the dimension grows (log scale on the y-axis).</p>
+<div class="card">
+  <canvas id="contrast"></canvas>
+  <div class="small" style="text-align:center">dimensions d</div>
+</div>
+
+<h2>3. Building intuition: watch distance lose its meaning</h2>
+<p>Section 2 showed <i>that</i> distances concentrate. The next three demos show <i>why</i> it happens and what it does to the neighbors KNN actually picks.</p>
+
+<h3>3a. Why: distance is a sum of many small random pieces</h3>
+<p>Squared Euclidean distance is a sum over coordinates: <code>Σ (q<sub>i</sub> − a<sub>i</sub>)²</code>. Below, each colored slice is one coordinate's contribution to the squared distance from a query <b>Q</b> to two random points <b>A</b> and <b>B</b>. At d=1 a single coordinate decides everything, so A and B can differ wildly. Slide right and watch the slices pile up: the two totals converge, and "which is closer" shrinks to a tiny difference between two big sums.</p>
+<div class="card">
+  <div class="controls">
+    <label>Dimensions d = <b id="d3aval">2</b>
+      <input type="range" id="d3a" min="0" max="2.3" step="0.02" value="0.3">
+    </label>
+    <button id="stkNew">New random points</button>
+  </div>
+  <canvas id="stack"></canvas>
+  <div class="stats">
+    <div class="stat"><span>distance Q → A</span><strong id="st1">–</strong></div>
+    <div class="stat"><span>distance Q → B</span><strong id="st2">–</strong></div>
+    <div class="stat"><span>gap (this draw)</span><strong id="st3">–</strong></div>
+    <div class="stat"><span>typical gap (300 draws)</span><strong id="st4">–</strong></div>
+  </div>
+  <p class="small" style="margin-bottom:0">Bars show squared distances (what actually gets summed). Stats use ordinary distance; "gap" = how much farther the farther point is than the nearer one.</p>
+</div>
+<div class="callout">Each coordinate adds an independent random piece. The total grows in proportion to <code>d</code>, but its random fluctuation grows only like <code>√d</code>. So the relative difference between any two distances shrinks like <code>1/√d</code>. That shrinking gap is the meaning of distance fading.</div>
+
+<h3>3b. The distance "ruler" goes flat</h3>
+<p>Sort 200 random points by distance from a query and plot them as a curve. In low dimensions the curve climbs steeply: the nearest points are much closer than the rest, so "nearest" is a strong statement. In high dimensions the curve flattens against the top: the nearest point is barely closer than the farthest. The thick line follows your slider; thin lines are references.</p>
+<div class="card">
+  <div class="controls">
+    <label>Dimensions d = <b id="d3bval">10</b>
+      <input type="range" id="d3b" min="0" max="3" step="0.02" value="1">
+    </label>
+  </div>
+  <canvas id="profile"></canvas>
+  <div class="legend">
+    <span><i style="background:var(--accent)"></i>d = 2</span>
+    <span><i style="background:var(--accent3)"></i>d = 10</span>
+    <span><i style="background:var(--amber)"></i>d = 100</span>
+    <span><i style="background:var(--violet)"></i>d = 1000</span>
+    <span><i style="background:var(--accent2)"></i>your d</span>
+  </div>
+  <div class="stats">
+    <div class="stat"><span>nearest ÷ farthest distance</span><strong id="pr1">–</strong></div>
+    <div class="stat"><span>points within 10% of the nearest distance</span><strong id="pr2">–</strong></div>
+  </div>
+</div>
+<p>That last number is a good way to feel it: how many points are <i>practically tied</i> with the nearest neighbor? Here it is across dimensions, averaged over several queries:</p>
+<div class="card">
+  <canvas id="ties"></canvas>
+  <div class="small" style="text-align:center">dimensions d</div>
+</div>
+<p>At d=2 the nearest neighbor stands alone. By d=1000 almost every point is a co-nearest neighbor, so picking the "k nearest" is close to picking at random.</p>
+
+<h3>3c. The noise lab: one knob, three lenses</h3>
+<p>This is the same kind of data as in section 6: 300 points in two classes that are separated in <b>2 informative features</b>, plus any number of <b>irrelevant noise features</b> you choose to add. The knob below adds noise features. Every lens below computes distance using <i>all</i> features, then shows what that does.</p>
+<div class="card">
+  <div class="controls sticky">
+    <label>Irrelevant features added = <b id="labnzval">0</b>
+      <input type="range" id="labnz" min="0" max="9" step="1" value="0">
+    </label>
+    <label>k = <b id="labkval">7</b>
+      <input type="range" id="labk" min="1" max="15" step="2" value="7">
+    </label>
+    <button id="labresample">New sample</button>
+  </div>
+
+  <h4>Lens 1: who are the "nearest" neighbors?</h4>
+  <p class="small" style="margin-top:0">The plot shows the 2 informative features. The <b>◆</b> is the query; the thick-outlined points are the k neighbors KNN picks using all features. The dashed circle marks where the truly nearest k points are. Click or drag in the plot to move the query.</p>
+  <div class="lab-top">
+    <div>
+      <canvas id="labScatter" class="xhair"></canvas>
+    </div>
+    <div>
+      <div class="legend" style="margin-top:0">
+        <span><i class="dot" style="background:var(--accent)"></i>class 0</span>
+        <span><i class="dot" style="background:var(--amber)"></i>class 1</span>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>neighbors from the correct class</span><strong id="labS1">–</strong></div>
+        <div class="stat"><span>avg. true distance of picked neighbors</span><strong id="labS2">–</strong></div>
+        <div class="stat"><span>same for the truly nearest k</span><strong id="labS3">–</strong></div>
+      </div>
+      <div class="verdict" id="labMsg"></div>
+      <p class="small">The query's correct class is whichever blob it is closer to (boundary x + y = 2.5). Random neighbor picks would be right about half the time.</p>
+    </div>
+  </div>
+
+  <div class="lab-grid">
+    <div>
+      <h4>Lens 2: the distance matrix</h4>
+      <p class="small" style="margin-top:0">40 points (20 per class, class 0 first). Cell color = distance between two points. With no noise you see a block pattern: close within a class, far across classes.</p>
+      <canvas id="labMatrix"></canvas>
+      <div class="grad"></div>
+      <div class="small gradlabels"><span>closer</span><span>farther (color scale fixed to the average distance)</span></div>
+      <label class="small" style="display:block;margin:6px 0"><input type="checkbox" id="labstretch"> Auto-stretch colors (exaggerates leftover differences)</label>
+      <div class="stats">
+        <div class="stat"><span>avg within-class distance</span><strong id="labM1">–</strong></div>
+        <div class="stat"><span>avg between-class distance</span><strong id="labM2">–</strong></div>
+        <div class="stat"><span>between ÷ within</span><strong id="labM3">–</strong></div>
+      </div>
+    </div>
+    <div>
+      <h4>Lens 3: same-class vs. different-class distances</h4>
+      <p class="small" style="margin-top:0">4,000 random pairs of points. A useful distance should make same-class pairs shorter than different-class pairs, so the two humps should be apart. (The x-axis rescales to the data each time.)</p>
+      <canvas id="labHist"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--accent3)"></i>same-class pairs</span>
+        <span><i style="background:var(--violet)"></i>different-class pairs</span>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>avg same-class</span><strong id="labH1">–</strong></div>
+        <div class="stat"><span>avg different-class</span><strong id="labH2">–</strong></div>
+        <div class="stat"><span>hump separation (std devs)</span><strong id="labH3">–</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="callout"><b>What to look for as you slide the knob up.</b> (1) The picked neighbors leave the dashed circle and spread over the whole plane, including the wrong blob. (2) The matrix blocks fade into one flat color; only the dark diagonal (a point's distance to itself) still stands out. Tick auto-stretch to see that what remains is random speckle, not structure. (3) The two humps slide on top of each other, so distance can no longer separate same-class from different-class pairs.<br><br>The informative part of the distance stays the same size. The noise part keeps growing. Once noise dominates, "nearest" is decided by chance.</div>
+
+<h2>4. Neighborhoods stop being local</h2>
+<p>Suppose you want a neighborhood that captures a fraction <code>p</code> of the data, using a small hypercube around the query. With uniform data, the cube's edge must cover a fraction</p>
+<div class="math">s = p<sup>1/d</sup></div>
+<p>of each axis. For p = 1% in one dimension that's 1% of the range. In 10 dimensions, <code>0.01<sup>1/10</sup> ≈ 63%</code> of every axis. That is hardly a local neighborhood.</p>
+<div class="card">
+  <div class="controls">
+    <label>Fraction of data to capture, p = <b id="pval">5%</b>
+      <input type="range" id="p" min="1" max="50" step="1" value="5">
+    </label>
+  </div>
+  <canvas id="edge"></canvas>
+  <div class="small" style="text-align:center">dimensions d</div>
+  <p class="small" id="edgetext" style="margin-bottom:0"></p>
+</div>
+<div class="callout">KNN's "k neighbors" are only a local estimate if the neighborhood is small. In high dimensions the k nearest points come from a region that's large relative to the data, so the local-similarity assumption breaks.</div>
+
+<h2>5. Data requirements explode</h2>
+<p>To keep roughly 10 samples along each axis (a grid of 10<sup>d</sup> cells) you need about 10<sup>d</sup> points to have even one point per cell.</p>
+<div class="card">
+<table>
+  <tr><th>Dimensions</th><th>Cells at 10 bins/axis</th><th>Points needed (≈1 per cell)</th></tr>
+  <tr><td>1</td><td>10</td><td>10</td></tr>
+  <tr><td>2</td><td>100</td><td>100</td></tr>
+  <tr><td>5</td><td>100,000</td><td>10<sup>5</sup></td></tr>
+  <tr><td>10</td><td>10 billion</td><td>10<sup>10</sup></td></tr>
+  <tr><td>20</td><td>10<sup>20</sup></td><td>more than any dataset</td></tr>
+  <tr><td>100</td><td>10<sup>100</sup></td><td>more than atoms in the universe (~10<sup>80</sup>)</td></tr>
+</table>
+</div>
+
+<h2>6. See it break: KNN accuracy vs. useless features</h2>
+<p>Here is a synthetic task. Two classes are separated in just <b>2 informative dimensions</b> (Gaussian blobs, means at (0,0) and (2.5,2.5), standard deviation 1). Then we add <b>irrelevant noise features</b>, pure random numbers carrying no label information. The classes remain just as separable in principle (the Bayes-optimal accuracy stays about 96%), but KNN can't tell which features matter.</p>
+<div class="card">
+  <div class="controls">
+    <label>k (neighbors) = <b id="kval">5</b>
+      <input type="range" id="k" min="1" max="25" step="2" value="5">
+    </label>
+    <label>Training points n = <b id="nval">200</b>
+      <input type="range" id="n" min="50" max="500" step="50" value="200">
+    </label>
+    <button id="run">Run experiment</button>
+  </div>
+  <canvas id="acc"></canvas>
+  <div class="small" style="text-align:center">number of added irrelevant (noise) features</div>
+  <div class="legend">
+    <span><i style="background:var(--accent2)"></i>KNN test accuracy (mean of 3 trials, 300 test points)</span>
+    <span><i style="background:var(--muted)"></i>Bayes-optimal ≈ 96%</span>
+  </div>
+  <p class="small" id="accnote" style="margin-bottom:0"></p>
+</div>
+<p>Each noise feature adds its own random contribution to every distance. Eventually the sum of noise terms swamps the 2 dimensions that carry the signal, and the "nearest" neighbors are no better than random picks. Try increasing <code>n</code>: more data delays the collapse, but it doesn't remove it.</p>
+
+<h2>7. What to do about it</h2>
+<ul>
+  <li><b>Feature selection:</b> drop irrelevant features (filter methods, mutual information, L1 models). The experiment above is the extreme case where this fully fixes the problem.</li>
+  <li><b>Dimensionality reduction:</b> PCA, random projections, or learned embeddings (autoencoders, neural network features) before running KNN.</li>
+  <li><b>Feature scaling and weighting:</b> make sure no noisy or large-scale feature dominates the distance; learn weights or a metric (e.g., NCA, LMNN).</li>
+  <li><b>Better distance:</b> cosine or other metrics sometimes behave better than Euclidean in sparse high-dimensional data like text; fractional <code>L<sub>p</sub></code> norms (p&lt;1) have been proposed to retain contrast.</li>
+  <li><b>More data:</b> helps, but needs exponential growth to fight the problem directly.</li>
+  <li><b>Use structure:</b> real data often lies near a low-dimensional manifold, so the <i>intrinsic</i> dimension matters more than the number of columns. That's why KNN on embeddings of images or text still works well.</li>
+</ul>
+<div class="callout"><b>Rule of thumb:</b> KNN works well when the number of informative dimensions is small (roughly under 10–20) relative to the amount of data. If you have hundreds of raw features, reduce or embed first.</div>
+
+<p class="small" style="margin-top:40px">Notes: all experiments use pseudo-random data generated in your browser with fixed seeds (except "Resample"), so results are reproducible but are small simulations, not formal proofs. The concentration result is proven for many distributions as d → ∞ (Beyer et al., 1999, "When Is Nearest Neighbor Meaningful?").</p>
+
+</main>
+
+<script>
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0;while(u===0)u=r();const v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function setup(c,h){
+  const dpr=window.devicePixelRatio||1, w=c.clientWidth;
+  c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); c.style.height=h+'px';
+  const x=c.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,w,h);
+  return {x,w,h};
+}
+function fmtNum(v){return v>=100?v.toFixed(0):v>=10?v.toFixed(1):v>=1?v.toFixed(2):v.toPrecision(2)}
+
+/* generic categorical-x line chart */
+function chart(canvas,o){
+  const {x,w,h}=setup(canvas,o.h||260);
+  const L=54,R=16,T=14,B=34, pw=w-L-R, ph=h-T-B, n=o.labels.length;
+  const fx=i=>L+(n===1?pw/2:pw*i/(n-1));
+  const tf=o.log?Math.log10:(v=>v);
+  const lo=tf(o.ymin), hi=tf(o.ymax);
+  const fy=v=>T+ph*(1-(tf(Math.max(v,o.ymin))-lo)/(hi-lo));
+  x.font='12px system-ui,sans-serif'; x.lineWidth=1;
+  const ticks=[];
+  if(o.log){for(let e=Math.ceil(lo-1e-9);e<=Math.floor(hi+1e-9);e++)ticks.push(Math.pow(10,e));}
+  else{for(let i=0;i<=5;i++)ticks.push(o.ymin+(o.ymax-o.ymin)*i/5);}
+  x.textAlign='right'; x.textBaseline='middle';
+  ticks.forEach(t=>{
+    const y=fy(t); x.strokeStyle=css('--grid'); x.beginPath(); x.moveTo(L,y); x.lineTo(w-R,y); x.stroke();
+    x.fillStyle=css('--muted'); x.fillText(o.fmt?o.fmt(t):fmtNum(t),L-7,y);
+  });
+  x.textAlign='center'; x.textBaseline='top'; x.fillStyle=css('--muted');
+  o.labels.forEach((l,i)=>x.fillText(l,fx(i),h-B+8));
+  if(o.ytitle){x.save();x.translate(13,T+ph/2);x.rotate(-Math.PI/2);x.textAlign='center';x.textBaseline='top';x.fillText(o.ytitle,0,-4);x.restore();}
+  o.series.forEach(s=>{
+    x.strokeStyle=css(s.color); x.fillStyle=css(s.color); x.lineWidth=2.2;
+    x.setLineDash(s.dash||[]);
+    x.beginPath(); s.ys.forEach((v,i)=>{const px=fx(i),py=fy(v); i?x.lineTo(px,py):x.moveTo(px,py)}); x.stroke();
+    x.setLineDash([]);
+    if(!s.nomarks) s.ys.forEach((v,i)=>{x.beginPath();x.arc(fx(i),fy(v),3.5,0,7);x.fill();});
+  });
+}
+
+/* ---------- Demo 1: distance histogram ---------- */
+let seed1=7;
+function dFromSlider(v){return Math.max(1,Math.round(Math.pow(10,+v)))}
+function drawHist(){
+  const d=dFromSlider($('d1').value); $('d1val').textContent=d;
+  const N=500, r=mulberry(seed1+d*131);
+  const q=new Float64Array(d); for(let j=0;j<d;j++) q[j]=r();
+  const dist=new Float64Array(N); let sum=0,mn=Infinity,mx=0;
+  for(let i=0;i<N;i++){
+    let s=0; for(let j=0;j<d;j++){const t=r()-q[j]; s+=t*t}
+    const e=Math.sqrt(s); dist[i]=e; sum+=e; if(e<mn)mn=e; if(e>mx)mx=e;
+  }
+  const mean=sum/N, bins=48, hmax=2.0, cnt=new Array(bins).fill(0);
+  for(let i=0;i<N;i++){const b=Math.min(bins-1,Math.floor(dist[i]/mean/hmax*bins)); cnt[b]++}
+  const {x,w,h}=setup($('hist'),240);
+  const L=40,R=12,T=10,B=28,pw=w-L-R,ph=h-T-B, cm=Math.max(...cnt,1);
+  x.font='12px system-ui,sans-serif'; x.fillStyle=css('--muted'); x.strokeStyle=css('--grid');
+  x.textAlign='center'; x.textBaseline='top';
+  [0,0.5,1,1.5,2].forEach(v=>{const px=L+pw*v/hmax; x.fillText(v.toFixed(1),px,h-B+6); x.beginPath();x.moveTo(px,T);x.lineTo(px,T+ph);x.stroke();});
+  x.textAlign='right'; x.textBaseline='middle';
+  x.fillText(cm,L-6,T); x.fillText(0,L-6,T+ph);
+  x.fillStyle=css('--accent');
+  const bw=pw/bins;
+  cnt.forEach((c,i)=>{const bh=ph*c/cm; x.fillRect(L+i*bw+1,T+ph-bh,bw-2,bh)});
+  // mean line
+  x.strokeStyle=css('--accent2'); x.lineWidth=2; x.setLineDash([5,4]);
+  const mx1=L+pw*1/hmax; x.beginPath(); x.moveTo(mx1,T); x.lineTo(mx1,T+ph); x.stroke(); x.setLineDash([]);
+  $('s1').textContent=(mn/mean).toFixed(2);
+  $('s2').textContent=(mx/mean).toFixed(2);
+  $('s3').textContent=(mn/mx).toFixed(2);
+}
+$('d1').addEventListener('input',drawHist);
+$('resample').addEventListener('click',()=>{seed1=Math.floor(Math.random()*1e6);drawHist()});
+
+/* ---------- Demo 1b: relative contrast vs d ---------- */
+const CDIMS=[1,2,3,5,10,20,50,100,200,500,1000];
+function contrastData(){
+  const r=mulberry(2024), N=200, Q=8, out=[];
+  for(const d of CDIMS){
+    let acc=0;
+    for(let qi=0;qi<Q;qi++){
+      const q=new Float64Array(d); for(let j=0;j<d;j++) q[j]=r();
+      let mn=Infinity,mx=0;
+      for(let i=0;i<N;i++){let s=0;for(let j=0;j<d;j++){const t=r()-q[j];s+=t*t} const e=Math.sqrt(s); if(e<mn)mn=e; if(e>mx)mx=e;}
+      acc+=(mx-mn)/mn;
+    }
+    out.push(acc/Q);
+  }
+  return out;
+}
+let contrastVals=null;
+function drawContrast(){
+  if(!contrastVals) contrastVals=contrastData();
+  chart($('contrast'),{labels:CDIMS.map(String),series:[{ys:contrastVals,color:'--accent'}],
+    log:true,ymin:0.1,ymax:1000,ytitle:'(dmax − dmin) / dmin',fmt:v=>v>=1?String(v):String(v),h:260});
+}
+
+/* ---------- Demo 2: edge length ---------- */
+const EDIMS=[1,2,3,5,10,20,50,100];
+function drawEdge(){
+  const p=$('p').value/100; $('pval').textContent=Math.round(p*100)+'%';
+  const ys=EDIMS.map(d=>Math.pow(p,1/d));
+  chart($('edge'),{labels:EDIMS.map(String),series:[{ys,color:'--accent2'}],ymin:0,ymax:1,
+    ytitle:'edge length needed (fraction of axis)',fmt:v=>Math.round(v*100)+'%',h:260});
+  const d10=Math.pow(p,1/10), d100=Math.pow(p,1/100);
+  $('edgetext').innerHTML='To capture '+Math.round(p*100)+'% of the data: in 2D the cube covers <b>'+(Math.sqrt(p)*100).toFixed(0)+'%</b> of each axis; in 10D, <b>'+(d10*100).toFixed(0)+'%</b>; in 100D, <b>'+(d100*100).toFixed(0)+'%</b>.';
+}
+$('p').addEventListener('input',drawEdge);
+
+/* ---------- Demo 3: KNN accuracy with noise features ---------- */
+const NDIMS=[0,1,2,5,10,20,50,100,200,400];
+function makeData(n,noise,r){
+  const D=2+noise, X=new Float64Array(n*D), y=new Uint8Array(n);
+  for(let i=0;i<n;i++){
+    const c=i%2; y[i]=c; const m=c?2.5:0;
+    X[i*D]=m+gauss(r); X[i*D+1]=m+gauss(r);
+    for(let j=2;j<D;j++) X[i*D+j]=gauss(r);
+  }
+  return {X,y,D};
+}
+function knnAccuracy(tr,te,k){
+  const n=tr.y.length,m=te.y.length,D=tr.D; let correct=0;
+  const idx=new Array(n), dist=new Float64Array(n);
+  for(let a=0;a<m;a++){
+    const ob=a*D;
+    for(let i=0;i<n;i++){
+      let s=0; const ib=i*D;
+      for(let j=0;j<D;j++){const t=te.X[ob+j]-tr.X[ib+j]; s+=t*t}
+      dist[i]=s; idx[i]=i;
+    }
+    idx.sort((p,q)=>dist[p]-dist[q]);
+    let votes=0; for(let t=0;t<k;t++) votes+=tr.y[idx[t]];
+    const pred=votes*2>k?1:0; if(pred===te.y[a]) correct++;
+  }
+  return correct/m;
+}
+let accVals=null;
+function drawAcc(){
+  const ys=accVals||NDIMS.map(()=>0.5);
+  chart($('acc'),{labels:NDIMS.map(String),
+    series:[{ys:new Array(NDIMS.length).fill(0.96),color:'--muted',dash:[6,5],nomarks:true},{ys,color:'--accent2'}],
+    ymin:0.4,ymax:1,ytitle:'test accuracy',fmt:v=>Math.round(v*100)+'%',h:270});
+}
+function runExperiment(){
+  const k=+$('k').value, n=+$('n').value, trials=3, m=300;
+  $('run').disabled=true; $('run').textContent='Running…';
+  setTimeout(()=>{
+    const res=NDIMS.map((noise,ni)=>{
+      let acc=0;
+      for(let t=0;t<trials;t++){
+        const r=mulberry(1000+t*97+ni);
+        const tr=makeData(n,noise,r), te=makeData(m,noise,r);
+        acc+=knnAccuracy(tr,te,k);
+      }
+      return acc/trials;
+    });
+    accVals=res; drawAcc();
+    $('accnote').innerHTML='With <b>0</b> noise features KNN scores <b>'+(res[0]*100).toFixed(0)+'%</b>; with <b>400</b> noise features it scores <b>'+(res[res.length-1]*100).toFixed(0)+'%</b> (50% = coin flip). Settings: k='+k+', n='+n+'.';
+    $('run').disabled=false; $('run').textContent='Run experiment';
+  },30);
+}
+$('k').addEventListener('input',()=>$('kval').textContent=$('k').value);
+$('n').addEventListener('input',()=>$('nval').textContent=$('n').value);
+$('k').addEventListener('change',runExperiment);
+$('n').addEventListener('change',runExperiment);
+$('run').addEventListener('click',runExperiment);
+
+/* =====================================================
+   Section 3: building intuition
+   ===================================================== */
+
+/* numeric-axis line chart */
+function xy(canvas,o){
+  const {x,w,h}=setup(canvas,o.h||260);
+  const L=54,R=16,T=12,B=46,pw=w-L-R,ph=h-T-B;
+  const fx=v=>L+pw*(v-o.xmin)/(o.xmax-o.xmin), fy=v=>T+ph*(1-(v-o.ymin)/(o.ymax-o.ymin));
+  x.font='12px system-ui,sans-serif'; x.lineWidth=1;
+  for(let i=0;i<=5;i++){
+    const v=o.ymin+(o.ymax-o.ymin)*i/5, y=fy(v);
+    x.strokeStyle=css('--grid'); x.beginPath(); x.moveTo(L,y); x.lineTo(w-R,y); x.stroke();
+    x.fillStyle=css('--muted'); x.textAlign='right'; x.textBaseline='middle';
+    x.fillText(o.yfmt?o.yfmt(v):fmtNum(v),L-7,y);
+  }
+  x.fillStyle=css('--muted'); x.textAlign='center'; x.textBaseline='top';
+  o.xticks.forEach(v=>x.fillText(v,fx(v),T+ph+6));
+  if(o.xtitle) x.fillText(o.xtitle,L+pw/2,h-18);
+  if(o.ytitle){x.save();x.translate(13,T+ph/2);x.rotate(-Math.PI/2);x.textAlign='center';x.textBaseline='top';x.fillText(o.ytitle,0,-4);x.restore();}
+  o.series.forEach(s=>{
+    x.globalAlpha=s.alpha||1; x.strokeStyle=css(s.color); x.lineWidth=s.width||2.2;
+    x.beginPath(); s.xs.forEach((v,i)=>{const px=fx(v),py=fy(s.ys[i]); i?x.lineTo(px,py):x.moveTo(px,py)}); x.stroke();
+    x.globalAlpha=1;
+  });
+}
+
+/* ---------- 3a: stacked contributions ---------- */
+const STK_M=200; const stk={};
+function stkGen(seed){
+  const r=mulberry(seed);
+  stk.Q=new Float64Array(STK_M); stk.A=new Float64Array(STK_M); stk.B=new Float64Array(STK_M);
+  for(let j=0;j<STK_M;j++){stk.Q[j]=r(); stk.A[j]=r(); stk.B[j]=r();}
+}
+function typicalGap(d){
+  const r=mulberry(99+d), G=[];
+  for(let t=0;t<300;t++){
+    let a=0,b=0;
+    for(let j=0;j<d;j++){const q=r(),u=r()-q,v=r()-q; a+=u*u; b+=v*v;}
+    const da=Math.sqrt(a), db=Math.sqrt(b);
+    G.push(Math.abs(da-db)/Math.min(da,db));
+  }
+  G.sort((p,q)=>p-q); return G[150];
+}
+function pct(g){return (g*100).toFixed(g<0.1?1:0)+'%'}
+function drawStack(){
+  const d=dFromSlider($('d3a').value); $('d3aval').textContent=d;
+  const sa=new Float64Array(d), sb=new Float64Array(d); let ta=0,tb=0;
+  for(let j=0;j<d;j++){const u=stk.A[j]-stk.Q[j], v=stk.B[j]-stk.Q[j]; sa[j]=u*u; sb[j]=v*v; ta+=sa[j]; tb+=sb[j];}
+  const {x,w,h}=setup($('stack'),196);
+  const L=64,R=14,pw=w-L-R, sc=pw/Math.max(ta,tb), bh=34, y1=30, y2=90;
+  const bar=(arr,y)=>{let cx=L; for(let j=0;j<arr.length;j++){const wj=arr[j]*sc; x.fillStyle='hsl('+((j*137.5)%360)+',62%,55%)'; x.fillRect(cx,y,Math.max(wj,0.4),bh); cx+=wj;}};
+  bar(sa,y1); bar(sb,y2);
+  x.font='13px system-ui,sans-serif'; x.fillStyle=css('--text'); x.textAlign='right'; x.textBaseline='middle';
+  x.fillText('Q → A',L-8,y1+bh/2); x.fillText('Q → B',L-8,y2+bh/2);
+  const ea=L+ta*sc, eb=L+tb*sc;
+  x.strokeStyle=css('--text'); x.lineWidth=1.5; x.setLineDash([4,3]);
+  [ea,eb].forEach(e=>{x.beginPath(); x.moveTo(e,y1-10); x.lineTo(e,y2+bh+10); x.stroke();});
+  x.setLineDash([]);
+  const lo=Math.min(ea,eb), hi=Math.max(ea,eb), yb=y2+bh+24;
+  if(hi-lo>1.5){
+    x.strokeStyle=css('--accent2'); x.lineWidth=2.5; x.beginPath();
+    x.moveTo(lo,yb); x.lineTo(hi,yb); x.moveTo(lo,yb-5); x.lineTo(lo,yb+5); x.moveTo(hi,yb-5); x.lineTo(hi,yb+5); x.stroke();
+    x.fillStyle=css('--accent2'); x.textAlign='center'; x.textBaseline='top'; x.fillText('gap',(lo+hi)/2,yb+8);
+  }
+  x.fillStyle=css('--muted'); x.font='12px system-ui,sans-serif'; x.textAlign='center'; x.textBaseline='bottom';
+  x.fillText('each colored slice = one coordinate\'s squared difference',L+pw/2,h-2);
+  const dA=Math.sqrt(ta), dB=Math.sqrt(tb);
+  $('st1').textContent=dA.toFixed(2); $('st2').textContent=dB.toFixed(2);
+  $('st3').textContent=pct(Math.abs(dA-dB)/Math.min(dA,dB));
+  $('st4').textContent=pct(typicalGap(d));
+}
+$('d3a').addEventListener('input',drawStack);
+$('stkNew').addEventListener('click',()=>{stkGen(Math.floor(Math.random()*1e6)); drawStack();});
+stkGen(11);
+
+/* ---------- 3b: sorted-distance profile + near ties ---------- */
+const PROFILE_REFS=[[2,'--accent'],[10,'--accent3'],[100,'--amber'],[1000,'--violet']];
+const profCache={};
+function profile(d){
+  if(profCache[d]) return profCache[d];
+  const N=200, r=mulberry(500+d), q=new Float64Array(d), ds=new Float64Array(N);
+  for(let j=0;j<d;j++) q[j]=r();
+  for(let i=0;i<N;i++){let s=0; for(let j=0;j<d;j++){const t=r()-q[j]; s+=t*t} ds[i]=Math.sqrt(s);}
+  ds.sort();
+  const mx=ds[N-1], ys=Array.from(ds,v=>v/mx);
+  let ties=0; for(let i=0;i<N;i++) if(ys[i]<=ys[0]*1.1) ties++;
+  return profCache[d]={ys,ties,ratio:ys[0]};
+}
+function drawProfile(){
+  const d=dFromSlider($('d3b').value); $('d3bval').textContent=d;
+  const N=200, xs=Array.from({length:N},(_,i)=>i+1);
+  const series=PROFILE_REFS.map(([dd,c])=>({xs,ys:profile(dd).ys,color:c,width:1.8,alpha:0.5}));
+  const cur=profile(d); series.push({xs,ys:cur.ys,color:'--accent2',width:3.6});
+  xy($('profile'),{xmin:1,xmax:N,ymin:0,ymax:1,series,xticks:[1,50,100,150,200],
+    xtitle:'points ranked by distance (1 = nearest, 200 = farthest)',ytitle:'distance ÷ farthest distance',
+    yfmt:v=>v.toFixed(1),h:290});
+  $('pr1').textContent=(cur.ratio*100).toFixed(0)+'%';
+  $('pr2').textContent=cur.ties+' of 200';
+}
+$('d3b').addEventListener('input',drawProfile);
+
+let tiesVals=null;
+function tiesData(){
+  const r=mulberry(77), N=200, Q=8, out=[];
+  for(const d of CDIMS){
+    let acc=0;
+    for(let qi=0;qi<Q;qi++){
+      const q=new Float64Array(d); for(let j=0;j<d;j++) q[j]=r();
+      const ds=new Float64Array(N); let mn=Infinity;
+      for(let i=0;i<N;i++){let s=0; for(let j=0;j<d;j++){const t=r()-q[j]; s+=t*t} const e=Math.sqrt(s); ds[i]=e; if(e<mn) mn=e;}
+      let c=0; for(let i=0;i<N;i++) if(ds[i]<=1.1*mn) c++;
+      acc+=c/N;
+    }
+    out.push(100*acc/Q);
+  }
+  return out;
+}
+function drawTies(){
+  if(!tiesVals) tiesVals=tiesData();
+  chart($('ties'),{labels:CDIMS.map(String),series:[{ys:tiesVals,color:'--accent2'}],ymin:0,ymax:100,
+    ytitle:'% of points within 10% of nearest',fmt:v=>Math.round(v)+'%',h:240});
+}
+
+/* ---------- 3c: the noise lab ---------- */
+const LAB_N=300, LAB_M=500, LAB_STEPS=[0,1,2,5,10,20,50,100,200,500];
+const lab={};
+function labGenerate(seed){
+  const r=mulberry(seed), N=LAB_N;
+  lab.X=new Float64Array(N*2); lab.Z=new Float64Array(N*LAB_M); lab.cls=new Uint8Array(N);
+  for(let i=0;i<N;i++){
+    const c=i<N/2?0:1, m=c?2.5:0; lab.cls[i]=c;
+    lab.X[2*i]=m+gauss(r); lab.X[2*i+1]=m+gauss(r);
+    for(let j=0;j<LAB_M;j++) lab.Z[i*LAB_M+j]=gauss(r);
+  }
+  lab.qZ=new Float64Array(LAB_M); for(let j=0;j<LAB_M;j++) lab.qZ[j]=gauss(r);
+  if(!lab.q) lab.q=[0.2,0.2];
+  const P=4000; lab.pa=new Uint16Array(P); lab.pb=new Uint16Array(P);
+  for(let t=0;t<P;t++){
+    const a=Math.floor(r()*N); let b=Math.floor(r()*N); while(b===a) b=Math.floor(r()*N);
+    lab.pa[t]=a; lab.pb[t]=b;
+  }
+}
+function labD2(i,j,nd){
+  const dx=lab.X[2*i]-lab.X[2*j], dy=lab.X[2*i+1]-lab.X[2*j+1]; let s=dx*dx+dy*dy;
+  const bi=i*LAB_M, bj=j*LAB_M;
+  for(let t=0;t<nd;t++){const u=lab.Z[bi+t]-lab.Z[bj+t]; s+=u*u;}
+  return s;
+}
+function labQD2(i,nd){
+  const dx=lab.X[2*i]-lab.q[0], dy=lab.X[2*i+1]-lab.q[1]; let s=dx*dx+dy*dy;
+  const b=i*LAB_M;
+  for(let t=0;t<nd;t++){const u=lab.Z[b+t]-lab.qZ[t]; s+=u*u;}
+  return s;
+}
+function labState(){return {nd:LAB_STEPS[+$('labnz').value], k:+$('labk').value};}
+
+const VIR=[[68,1,84],[59,82,139],[33,144,141],[93,200,99],[253,231,37]];
+function vir(t){
+  t=Math.max(0,Math.min(1,t)); const p=t*4, i=Math.min(3,Math.floor(p)), f=p-i, a=VIR[i], b=VIR[i+1];
+  return 'rgb('+Math.round(a[0]+(b[0]-a[0])*f)+','+Math.round(a[1]+(b[1]-a[1])*f)+','+Math.round(a[2]+(b[2]-a[2])*f)+')';
+}
+
+function drawLabScatter(){
+  const {nd,k}=labState(); const cv=$('labScatter');
+  const {x,w,h}=setup(cv,cv.clientWidth);
+  const S=w/9.5, px=u=>(u+3.5)*S, py=v=>(6-v)*S, N=LAB_N;
+  x.strokeStyle=css('--grid'); x.lineWidth=1; x.fillStyle=css('--muted'); x.font='11px system-ui,sans-serif';
+  [-3,0,3,6].forEach(v=>{
+    x.beginPath(); x.moveTo(px(v),0); x.lineTo(px(v),h); x.stroke();
+    x.beginPath(); x.moveTo(0,py(v)); x.lineTo(w,py(v)); x.stroke();
+    x.textAlign='center'; x.textBaseline='bottom'; x.fillText(v,px(v),h-2);
+    x.textAlign='left'; x.textBaseline='middle'; x.fillText(v,3,py(v)-7);
+  });
+  const col=[css('--accent'),css('--amber')];
+  x.globalAlpha=0.3;
+  for(let i=0;i<N;i++){x.fillStyle=col[lab.cls[i]]; x.beginPath(); x.arc(px(lab.X[2*i]),py(lab.X[2*i+1]),3,0,7); x.fill();}
+  x.globalAlpha=1;
+  const d2=new Float64Array(N), e2=new Float64Array(N);
+  const idx=Array.from({length:N},(_,i)=>i), idx2=idx.slice();
+  for(let i=0;i<N;i++){d2[i]=labQD2(i,nd); e2[i]=labQD2(i,0);}
+  idx.sort((a,b)=>d2[a]-d2[b]); idx2.sort((a,b)=>e2[a]-e2[b]);
+  const nb=idx.slice(0,k), ideal=idx2.slice(0,k), rad=Math.sqrt(e2[idx2[k-1]]);
+  const qx=px(lab.q[0]), qy=py(lab.q[1]);
+  x.strokeStyle=css('--text'); x.lineWidth=1.5; x.setLineDash([5,4]);
+  x.beginPath(); x.arc(qx,qy,rad*S,0,7); x.stroke(); x.setLineDash([]);
+  nb.forEach(i=>{
+    x.globalAlpha=0.55; x.strokeStyle=col[lab.cls[i]]; x.lineWidth=1.2;
+    x.beginPath(); x.moveTo(qx,qy); x.lineTo(px(lab.X[2*i]),py(lab.X[2*i+1])); x.stroke(); x.globalAlpha=1;
+  });
+  nb.forEach(i=>{
+    x.fillStyle=col[lab.cls[i]]; x.strokeStyle=css('--text'); x.lineWidth=2;
+    x.beginPath(); x.arc(px(lab.X[2*i]),py(lab.X[2*i+1]),6,0,7); x.fill(); x.stroke();
+  });
+  x.fillStyle=css('--text'); x.strokeStyle=css('--card'); x.lineWidth=2.5;
+  x.beginPath(); x.moveTo(qx,qy-9); x.lineTo(qx+9,qy); x.lineTo(qx,qy+9); x.lineTo(qx-9,qy); x.closePath(); x.stroke(); x.fill();
+  const qc=(lab.q[0]+lab.q[1])>2.5?1:0;
+  const good=nb.filter(i=>lab.cls[i]===qc).length;
+  const avg=arr=>arr.reduce((s,i)=>s+Math.sqrt(e2[i]),0)/arr.length;
+  const aN=avg(nb), aI=avg(ideal), r=aN/Math.max(aI,1e-9);
+  $('labS1').textContent=good+' / '+k; $('labS2').textContent=aN.toFixed(2); $('labS3').textContent=aI.toFixed(2);
+  let msg;
+  if(r<1.4) msg='Neighbors are still local: they sit right around the query.';
+  else if(r<2.5) msg='Neighbors are drifting: they are no longer the truly closest points ('+r.toFixed(1)+'× farther away on average).';
+  else msg='Neighbors are scattered across the plane ('+r.toFixed(1)+'× farther than the truly nearest). The "nearest" points are close to random picks.';
+  $('labMsg').textContent=msg;
+}
+
+function drawLabMatrix(){
+  const {nd}=labState(); const cv=$('labMatrix');
+  const {x,w,h}=setup(cv,cv.clientWidth);
+  const ids=[]; for(let i=0;i<20;i++) ids.push(i); for(let i=0;i<20;i++) ids.push(LAB_N/2+i);
+  const n=ids.length, D=new Float64Array(n*n);
+  let sum=0,cnt=0,mn=Infinity,mx=0,sw=0,cw=0,sbt=0,cb=0;
+  for(let a=0;a<n;a++) for(let b=0;b<n;b++){
+    if(a===b) continue;
+    const v=Math.sqrt(labD2(ids[a],ids[b],nd)); D[a*n+b]=v; sum+=v; cnt++;
+    if(v<mn) mn=v; if(v>mx) mx=v;
+    if((a<20)===(b<20)){sw+=v; cw++;} else {sbt+=v; cb++;}
+  }
+  const mean=sum/cnt, stretch=$('labstretch').checked, cell=w/n;
+  for(let a=0;a<n;a++) for(let b=0;b<n;b++){
+    const v=D[a*n+b];
+    const t=a===b?0:(stretch?(v-mn)/((mx-mn)||1):v/(2*mean));
+    x.fillStyle=vir(t); x.fillRect(b*cell,a*cell,cell+0.6,cell+0.6);
+  }
+  x.strokeStyle='rgba(255,255,255,0.85)'; x.lineWidth=1.5; x.beginPath();
+  x.moveTo(w/2,0); x.lineTo(w/2,h); x.moveTo(0,h/2); x.lineTo(w,h/2); x.stroke();
+  const mw=sw/cw, mb=sbt/cb;
+  $('labM1').textContent=mw.toFixed(2); $('labM2').textContent=mb.toFixed(2); $('labM3').textContent=(mb/mw).toFixed(2)+'×';
+}
+
+function drawLabHist(){
+  const {nd}=labState(); const cv=$('labHist');
+  const {x,w,h}=setup(cv,cv.clientWidth);
+  const S=[],Dd=[];
+  for(let t=0;t<lab.pa.length;t++){
+    const a=lab.pa[t], b=lab.pb[t], v=Math.sqrt(labD2(a,b,nd));
+    (lab.cls[a]===lab.cls[b]?S:Dd).push(v);
+  }
+  let mn=Infinity,mx=-Infinity;
+  for(const v of S){if(v<mn)mn=v; if(v>mx)mx=v;}
+  for(const v of Dd){if(v<mn)mn=v; if(v>mx)mx=v;}
+  const bins=36, bw=(mx-mn)/bins||1, cs=new Array(bins).fill(0), cd=new Array(bins).fill(0);
+  S.forEach(v=>cs[Math.min(bins-1,Math.floor((v-mn)/bw))]++);
+  Dd.forEach(v=>cd[Math.min(bins-1,Math.floor((v-mn)/bw))]++);
+  const fs=cs.map(c=>c/S.length), fd=cd.map(c=>c/Dd.length), fm=Math.max(...fs,...fd);
+  const L=12,R=12,T=10,B=34,pw=w-L-R,ph=h-T-B,bp=pw/bins;
+  x.font='12px system-ui,sans-serif'; x.fillStyle=css('--muted'); x.textAlign='center'; x.textBaseline='top';
+  for(let i=0;i<=4;i++) x.fillText(fmtNum(mn+(mx-mn)*i/4),L+pw*i/4,T+ph+6);
+  x.strokeStyle=css('--grid'); x.lineWidth=1; x.beginPath(); x.moveTo(L,T+ph); x.lineTo(L+pw,T+ph); x.stroke();
+  x.globalAlpha=0.6;
+  x.fillStyle=css('--accent3'); fs.forEach((f,i)=>{const bh=ph*f/fm; x.fillRect(L+i*bp+1,T+ph-bh,bp-2,bh);});
+  x.fillStyle=css('--violet'); fd.forEach((f,i)=>{const bh=ph*f/fm; x.fillRect(L+i*bp+1,T+ph-bh,bp-2,bh);});
+  x.globalAlpha=1;
+  const ms=a=>a.reduce((p,c)=>p+c,0)/a.length;
+  const sd=(a,m)=>Math.sqrt(a.reduce((p,c)=>p+(c-m)*(c-m),0)/a.length);
+  const m1=ms(S), m2=ms(Dd), sp=Math.sqrt((sd(S,m1)**2+sd(Dd,m2)**2)/2);
+  $('labH1').textContent=m1.toFixed(2); $('labH2').textContent=m2.toFixed(2); $('labH3').textContent=(Math.abs(m2-m1)/sp).toFixed(2);
+}
+
+function drawLab(){
+  const {nd,k}=labState(); $('labnzval').textContent=nd; $('labkval').textContent=k;
+  drawLabScatter(); drawLabMatrix(); drawLabHist();
+}
+$('labnz').addEventListener('input',drawLab);
+$('labk').addEventListener('input',()=>{$('labkval').textContent=$('labk').value; drawLabScatter();});
+$('labstretch').addEventListener('change',drawLabMatrix);
+$('labresample').addEventListener('click',()=>{labGenerate(Math.floor(Math.random()*1e6)); drawLab();});
+(function(){
+  const cv=$('labScatter'); let drag=false;
+  function setQ(e){
+    const rect=cv.getBoundingClientRect(), S=rect.width/9.5;
+    lab.q[0]=Math.max(-3.4,Math.min(5.9,(e.clientX-rect.left)/S-3.5));
+    lab.q[1]=Math.max(-3.4,Math.min(5.9,6-(e.clientY-rect.top)/S));
+    drawLabScatter();
+  }
+  cv.addEventListener('pointerdown',e=>{drag=true; cv.setPointerCapture(e.pointerId); setQ(e);});
+  cv.addEventListener('pointermove',e=>{if(drag) setQ(e);});
+  cv.addEventListener('pointerup',()=>{drag=false;});
+  cv.addEventListener('pointercancel',()=>{drag=false;});
+})();
+labGenerate(5);
+
+/* ---------- init ---------- */
+function drawAll(){drawHist();drawContrast();drawStack();drawProfile();drawTies();drawLab();drawEdge();drawAcc();}
+window.addEventListener('resize',drawAll);
+if(window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',drawAll);
+drawAll();
+runExperiment();
+</script>
+</body>
+</html>

@@ -4,11 +4,11 @@
     "type": "split",
     "children": [
       {
-        "id": "7d7bdbae47ab800b",
+        "id": "93f73fa3669c782a",
         "type": "tabs",
         "children": [
           {
-            "id": "580cebb3d736bf40",
+            "id": "89835af77738d531",
             "type": "leaf",
             "state": {
               "type": "empty",
@@ -76,7 +76,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 351.78125
+    "width": 351.78125,
+    "collapsed": true
   },
   "right": {
     "id": "9979a6eb589001b5",
@@ -205,8 +206,14 @@
       "table-editor-obsidian:Advanced Tables Toolbar": false
     }
   },
-  "active": "580cebb3d736bf40",
+  "active": "89835af77738d531",
   "lastOpenFiles": [
+    "Classical ML/Artifacts/KNN.ipynb",
+    "Classical ML/Artifacts/curse_of_dimensionality_knn.html",
+    "Foundation.md",
+    "Classical ML/Artifacts/KNN-Interactive-Lesson.html",
+    "Classical ML/K-Nearest-Neighbors.md",
+    "Classical ML/Curse of dimensionality.md",
     "Classical ML/Artifacts/Decision_Trees_Classification_and_Regression.ipynb",
     "Classical ML/Artifacts/Decision_Trees_Classification_and_Regression 1.ipynb",
     "Classical ML/Artifacts/regularization.html",
@@ -216,10 +223,6 @@
     "Classical ML/Artifacts/gradient_boosting_xgboost_lesson.html",
     "Classical ML/Artifacts/Gradient_Boosting_and_XGBoost_Obsidian_Notes.md",
     "Classical ML/Artifacts/Gradient_Boosting_and_XGBoost_for_Beginners.ipynb",
-    "Classical ML/Artifacts/decision_tree_regression 1.html",
-    "Classical ML/Artifacts/boosting_xgboost_intuition.html",
-    "Classical ML/Artifacts/boosting_xgboost_intuition_light.html",
-    "Classical ML/Artifacts/Decision_trees.html",
     "Classical ML/Gradient Boosting and XGBoost.md",
     "Classical ML/Random Forest.md",
     "Classical ML/Gradient_Boosting_and_XGBoost_Obsidian_Notes.md",
@@ -240,9 +243,6 @@
     "Statistics - overview/Hypothesis testing.md",
     "Foundations of ML/Feature engineering.md",
     "Understanding data/Pearson and Spearman corr coeff.md",
-    "Overview + QAs.md",
-    "Statistics - overview/Hypothesis testing - notes.md",
-    "Statistics - overview/Hypothesis testing - summary.md",
     "Pasted Image 20261022201921_829.png",
     "Pasted Image 20261022202126_237.png"
   ]
